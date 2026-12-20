@@ -162,7 +162,7 @@ Contributions are welcome — especially playtesting feedback, narrative/content
 
 ### Contributors & community packs
 
-Thanks to [@Song-d-s](https://github.com/Song-d-s) for the first merged community contribution: [`--json` output for `list`](https://github.com/ambujbansal/echoes/pull/6).
+Thanks to [@Song-d-s](https://github.com/Song-d-s) for the first merged community contribution: [`--json` output for `list`](https://github.com/ambujbansal/echoes/pull/6), and to [@YoussefChlih](https://github.com/YoussefChlih) for [keyboard focus management and toast announcements](https://github.com/ambujbansal/echoes/pull/12) in the browser prototype.
 
 Community city packs are welcome under the [remix FAQ](CONTRIBUTING.md#can-i-remix-or-publish-my-own-city-pack); a minimal copyable pack example is tracked in [issue #11](https://github.com/ambujbansal/echoes/issues/11). Contributed packs and credits will be listed here and on the landing page as they land.
 
