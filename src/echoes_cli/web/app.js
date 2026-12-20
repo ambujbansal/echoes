@@ -16,11 +16,17 @@ async function api(path, opts = {}) {
   return data;
 }
 
+let toastTimer;
+
 function toast(msg) {
   const el = document.getElementById('toast');
+  clearTimeout(toastTimer);
   el.textContent = msg;
   el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2400);
+  toastTimer = setTimeout(() => {
+    el.classList.remove('show');
+    el.textContent = '';
+  }, 2400);
 }
 
 function escapeHtml(value) {
@@ -128,7 +134,7 @@ function renderEcho() {
 
   document.getElementById('detailContent').innerHTML = `
     <div class="eyebrow">ECHO DETAIL</div>
-    <h2>${escapeHtml(e.title)}</h2>
+    <h2 id="echoDetailTitle" tabindex="-1">${escapeHtml(e.title)}</h2>
     <div class="meta muted">${escapeHtml(e.location.name)} · lat ${e.location.lat}, lng ${e.location.lng} · radius ${e.location.radius_m}m</div>
     <div class="kv"><div class="muted">Status</div><div>${e.completed ? 'Completed' : e.unlocked_mode ? 'Unlocked (' + escapeHtml(e.unlocked_mode) + ')' : 'Locked'}</div></div>
     <div class="kv"><div class="muted">Your distance</div><div>${distance === null ? 'Use browser location to check' : `${distance.toFixed(1)} m (${within ? 'within' : 'outside'} ${e.location.radius_m} m)`}</div></div>
@@ -375,11 +381,16 @@ async function refresh(selectId = state.selectedId) {
 }
 
 async function selectEcho(id) {
-  state.selectedId = id;
-  state.view = 'inbox';
-  state.selectedEcho = await api(`/api/echo/${id}`);
-  renderList();
-  renderView();
+  try {
+    state.selectedEcho = await api(`/api/echo/${id}`);
+    state.selectedId = id;
+    state.view = 'inbox';
+    renderList();
+    renderView();
+    document.getElementById('echoDetailTitle')?.focus();
+  } catch (error) {
+    toast(error.message);
+  }
 }
 
 async function unlockVisit(useGps = false) {
@@ -401,6 +412,7 @@ async function unlockVisit(useGps = false) {
     const response = await api('/api/unlock/visit', { method: 'POST', body: JSON.stringify(payload) });
     toast(`Unlocked by visit (${response.distance_m.toFixed(1)} m)`);
     await refresh(state.selectedId);
+    document.querySelector('#detailContent .choice:not(:disabled)')?.focus();
   } catch (error) {
     toast(error.message);
   } finally {
@@ -415,6 +427,7 @@ async function unlockDeduction() {
     await api('/api/unlock/deduction', { method: 'POST', body: JSON.stringify({ echo_id: state.selectedId }) });
     toast('Unlocked by deduction');
     await refresh(state.selectedId);
+    document.querySelector('#detailContent .choice:not(:disabled)')?.focus();
   } catch (error) {
     toast(error.message);
   } finally {
@@ -429,6 +442,7 @@ async function respond(tone) {
     const response = await api('/api/respond', { method: 'POST', body: JSON.stringify({ echo_id: state.selectedId, tone }) });
     toast(`Saved response. Ending: ${response.ending}`);
     await refresh(state.selectedId);
+    document.getElementById('echoDetailTitle')?.focus();
   } catch (error) {
     toast(error.message);
   } finally {
