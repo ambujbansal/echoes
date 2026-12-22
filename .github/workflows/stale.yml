@@ -1,0 +1,36 @@
+name: Stale issues and PRs
+
+on:
+  schedule:
+    - cron: '30 3 * * *' # daily, UTC
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          days-before-issue-stale: 30
+          days-before-issue-close: 14
+          days-before-pr-stale: 21
+          days-before-pr-close: 14
+          stale-issue-label: stale
+          stale-pr-label: stale
+          exempt-issue-labels: pinned,blocked,security,roadmap
+          exempt-pr-labels: blocked,security
+          exempt-all-assignees: true
+          stale-issue-message: |
+            This issue has been quiet for a while. If it's still relevant, please reply with an update (or a short plan if you'd like to work on it) and we'll keep it open.
+          close-issue-message: |
+            Closing due to inactivity. Please comment or reopen if this is still needed.
+          stale-pr-message: |
+            This PR has been quiet for a while. If it's still in progress, please reply with an update/rebase and we'll keep it open.
+          close-pr-message: |
+            Closing this PR due to inactivity. Please reopen or open a fresh PR when it's ready.
+          remove-stale-when-updated: true
+          operations-per-run: 100

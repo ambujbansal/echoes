@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions / ideas (Discussions)
+    url: https://github.com/ambujbansal/echoes/discussions
+    about: Ask questions, share playtest notes, or propose ideas before opening an issue.
+  - name: Start here (roadmap & where to contribute)
+    url: https://github.com/ambujbansal/echoes/issues/9
+    about: Read the pinned welcome/roadmap note for quickstart and good starter tasks.

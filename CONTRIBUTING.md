@@ -42,8 +42,24 @@ Yes. Original narrative content, city-pack JSON under `content/`, design docs, a
 - Do not commit secrets, signing keys, or proprietary assets.
 - For UI changes, include screenshots/wireframe updates.
 
+## Issues and help requests
+
+- Use GitHub issue forms for bugs/features/help requests. Questions and playtest notes fit best in [Discussions](https://github.com/ambujbansal/echoes/discussions).
+- To claim a `help wanted` / `good first issue`, comment with a short plan (smallest slice, exact verification commands, ETA). Maintainers assign after the plan is confirmed to avoid duplicate work.
+- Default: one active starter assignment per person. If you need to step back, leave a comment so the issue can be reassigned.
+- A lightweight local triage summary is available via `py tools/triage_report.py` (read-only; uses your local `git credential fill` GitHub auth).
+
 ## Pull requests
 
 - Create a focused branch (`feat/...`, `fix/...`, `content/...`, `docs/...`).
-- Include acceptance criteria and test evidence.
-- Keep PRs small and reviewable.
+- Link the issue (e.g. `Closes #11`) and include acceptance criteria / test evidence.
+- Keep PRs small and reviewable. Use the PR template checklist.
+- Before opening/merging, run the relevant checks:
+
+```text
+py -m pytest -q
+py tools/validate_content.py content/city-packs/pilot-city
+py tools/sync_status.py --check
+```
+
+For browser/UI changes, also run `node --check src/echoes_cli/web/app.js` and include a quick manual smoke note (browser + steps). CI runs tests/validation/status checks on PRs.

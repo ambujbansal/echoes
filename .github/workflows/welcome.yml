@@ -1,0 +1,72 @@
+name: Welcome / claim guidance
+
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+jobs:
+  welcome-issue:
+    if: github.event_name == 'issues' && github.event.action == 'opened' && github.event.issue.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const body = [
+              `Thanks for opening this, @${issue.user.login}!`,
+              '',
+              'A maintainer will triage it soon. Helpful links:',
+              '- [Start here / roadmap (#9)](https://github.com/ambujbansal/echoes/issues/9)',
+              '- [CONTRIBUTING.md](https://github.com/ambujbansal/echoes/blob/main/CONTRIBUTING.md)',
+              '- [Discussions](https://github.com/ambujbansal/echoes/discussions) for questions/ideas',
+              '',
+              'If you want to work on this, please comment with a short plan (commands you will run + how you will verify). We assign after a plan is confirmed to avoid duplicate work (one active starter assignment per person by default).'
+            ].join('\n');
+            await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body });
+
+  claim-guidance:
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.event.action == 'created' &&
+      !github.event.issue.pull_request &&
+      github.event.comment.user.type != 'Bot' &&
+      !contains(fromJson('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const comment = context.payload.comment;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const text = (comment.body || '').toLowerCase();
+            const claim = ['i would like', "i'd like", 'i want to work', 'can i work', 'can i take', 'assign me', 'can you assign', 'i can take this', 'i will work'].some(p => text.includes(p));
+            if (!claim) return;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: issue.number, per_page: 100 });
+            const already = comments.some(c => c.user?.type === 'Bot' && (c.body || '').includes('<!-- echoes-claim-guidance -->'));
+            if (already) return;
+            const assignees = (issue.assignees || []).map(a => '@' + a.login).join(', ');
+            const lines = [
+              '<!-- echoes-claim-guidance -->',
+              `Thanks for offering to help, @${comment.user.login}!`,
+              '',
+              assignees ? `This issue is currently assigned to ${assignees}. If they step back, we can reassign.` : 'This issue is not assigned yet.',
+              '',
+              'To avoid duplicate work, please reply with a short plan before starting:',
+              '- the smallest slice you will change',
+              '- exact commands you will run to verify (e.g. `py -m pytest -q`, `py tools/validate_content.py ...`, `py tools/sync_status.py --check`)',
+              '- your ETA / availability',
+              '',
+              'A maintainer will confirm and assign after the plan looks good. Default: one active starter assignment per person.',
+              'See [CONTRIBUTING.md](https://github.com/ambujbansal/echoes/blob/main/CONTRIBUTING.md) for setup and PR expectations.'
+            ];
+            await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body: lines.join('\n') });

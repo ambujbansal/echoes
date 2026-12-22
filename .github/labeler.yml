@@ -1,0 +1,34 @@
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'docs/**'
+          - 'README.md'
+          - 'CONTRIBUTING.md'
+          - 'CHANGELOG.md'
+          - 'AGENTS.md'
+
+tooling:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'tools/**'
+          - '.github/**'
+          - 'pyproject.toml'
+          - 'requirements-dev.txt'
+
+browser:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/echoes_cli/web/**'
+          - 'serve.py'
+          - 'src/echoes_cli/server.py'
+
+core:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/echoes_core/**'
+          - 'tests/**'
+
+content:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'content/**'

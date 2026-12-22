@@ -1,0 +1,9 @@
+# Default owner for review requests.
+* @ambujbansal
+
+# Key areas
+/src/ @ambujbansal
+/tools/ @ambujbansal
+/content/ @ambujbansal
+/docs/ @ambujbansal
+/.github/ @ambujbansal

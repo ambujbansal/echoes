@@ -1,0 +1,50 @@
+name: Help request / task claim
+description: Ask for help or volunteer to work on an existing issue
+labels: [help wanted]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Want to help? Great. Please post a short plan before starting so we can avoid duplicate work.
+        One active starter assignment per person is the default.
+  - type: input
+    id: related
+    attributes:
+      label: Related issue (if any)
+      placeholder: "#11"
+    validations:
+      required: false
+  - type: textarea
+    id: request
+    attributes:
+      label: What do you need help with / what do you want to work on?
+      description: Be specific. If claiming an issue, confirm you read its acceptance criteria.
+    validations:
+      required: true
+  - type: textarea
+    id: plan
+    attributes:
+      label: Proposed plan
+      description: Smallest useful slice, commands you'll run, and how you'll verify.
+      placeholder: |
+        1. Add ...
+        2. Run `py -m pytest -q` / `py tools/validate_content.py ...`
+        3. Open PR with ...
+    validations:
+      required: true
+  - type: input
+    id: eta
+    attributes:
+      label: ETA / availability
+      placeholder: "Can open a PR this weekend"
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I read CONTRIBUTING.md and the relevant issue's acceptance criteria.
+          required: true
+        - label: I understand maintainers assign after a plan is confirmed (to avoid duplicate work).
+          required: true
