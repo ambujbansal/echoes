@@ -33,6 +33,7 @@ Commit with `-s` to add the trailer automatically:
 
 ```bash
 git commit -s -m "Your commit message"
+```
 
 ## Licensing of contributions
 
