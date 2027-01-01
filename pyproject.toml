@@ -30,6 +30,17 @@ echoes_cli = ["web/*"]
 "share/echoes/content/city-packs/pilot-city" = [
     "content/city-packs/pilot-city/echoes.json",
     "content/city-packs/pilot-city/locations.json",
+    "content/city-packs/pilot-city/pack.json",
+]
+"share/echoes/content/city-packs/port-vesper" = [
+    "content/city-packs/port-vesper/echoes.json",
+    "content/city-packs/port-vesper/locations.json",
+    "content/city-packs/port-vesper/pack.json",
+]
+"share/echoes/content/city-packs/ashford" = [
+    "content/city-packs/ashford/echoes.json",
+    "content/city-packs/ashford/locations.json",
+    "content/city-packs/ashford/pack.json",
 ]
 
 [tool.pytest.ini_options]

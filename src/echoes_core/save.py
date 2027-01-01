@@ -43,6 +43,7 @@ def state_to_dict(state: PlayerState) -> dict[str, Any]:
         "full_game_unlocked": state.full_game_unlocked,
         "last_completed_at": _dt_to_iso(state.last_completed_at),
         "memory_flood_unlocked": state.memory_flood_unlocked,
+        "story_mode": state.story_mode,
     }
 
 
@@ -61,6 +62,7 @@ def state_from_dict(data: dict[str, Any]) -> PlayerState:
         full_game_unlocked=bool(data.get("full_game_unlocked", False)),
         last_completed_at=_dt_from_iso(data.get("last_completed_at")),
         memory_flood_unlocked=bool(data.get("memory_flood_unlocked", False)),
+        story_mode=bool(data.get("story_mode", False)),
     )
 
 

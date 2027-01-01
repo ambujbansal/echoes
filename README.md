@@ -9,14 +9,14 @@
 
 ![Echoes of Yesterday - location-based narrative mystery](docs/social_preview.png)
 
-You inherit an old phone that still receives messages from 1998 — echoes from a woman named Mara, tied to real places around you. Visit the location to unlock the full memory, or solve it through deduction. Every response you choose (comfort, confront, or silence) shapes how the story ends.
+You inherit an old phone that receives messages from somewhere else - from 1998, from another city, from someone who isn't done talking. **You never have to leave home:** pretend you are in any of the bundled cities (or your own pack), follow a fictional phone-message dispatch to another city, and unlock every full memory from anywhere, anytime. If you *are* out in a city and want to explore its real streets, optional on-location GPS visit and deduction unlocks are still there. Every response you choose (comfort, confront, or silence) shapes how the story ends.
 
 **Project landing page:** <https://ambujbansal.github.io/echoes/>
 
 > **Status:** Playable local prototype (CLI + browser). Core game logic is tested and content-driven; Unity mobile client is the next build target.
 
 <!-- status:start -->
-**Current release:** [v0.2.2](https://github.com/ambujbansal/echoes/releases/tag/v0.2.2) · **Tests:** 106 passing · **Pilot pack:** 5 echoes / 5 locations · [Changelog](CHANGELOG.md)
+**Current release:** [v0.2.2](https://github.com/ambujbansal/echoes/releases/tag/v0.2.2) · **Tests:** 117 passing · **Pilot pack:** 5 echoes / 5 locations · [Changelog](CHANGELOG.md)
 <!-- status:end -->
 
 ## Quickstart
@@ -43,13 +43,22 @@ Example output:
 tokens=0 completed=0 ending=preservation
 ```
 
-Play an echo:
+Play an echo without leaving home (Story unlock - full memory, token, no GPS, no daily wait):
 
 ```text
-py play.py open echo_001
-py play.py visit echo_001
+py play.py story echo_001
 py play.py respond echo_001 comfort
 ```
+
+Or enable **Story mode** so the whole city's inbox opens at once, and pick any city by pack id or city name:
+
+```text
+py play.py packs
+py play.py --pack port-vesper --story story pv_001
+py play.py --pack port-vesper --story story pv_002
+```
+
+Prefer on-location play? `py play.py visit echo_001` (simulated visit in CLI) and deduction unlocks still work.
 
 Run the local browser prototype (saves progress to `.local/save.json`):
 
@@ -57,7 +66,21 @@ Run the local browser prototype (saves progress to `.local/save.json`):
 py serve.py --port 8765
 ```
 
-Then open `http://127.0.0.1:8765`. The **Map** tab asks for browser location only when you press **Use my location**, shows your distance to each echo, and keeps a keyboard-accessible location list plus a demo-visit fallback when permission is denied.
+Then open `http://127.0.0.1:8765`. No GPS or travel is needed: pick an echo and press **Story unlock · play from here**.
+
+### Play from anywhere: cities, fictional journeys, and Story mode
+
+The browser sidebar (and the CLI flags below) puts the pivot front and center:
+
+- **City selector ("Play a city"):** switch between **Old Harbor** (*The Borrowed Phone*, pilot pack, 5 echoes), **Port Vesper** (*Salt Signal*, 3 echoes), **Ashford** (*Platform Zero*, 3 echoes), and `examples/custom-pack` (or any `--pack` / `--extra-pack` directory). You can also load a pack by id or city name via `--pack port-vesper` or `--pack "Port Vesper"`.
+- **Fictional phone-message dispatch:** the **Incoming message** card proposes another city in-fiction (a text from an unknown number, Mara in 1998, or a station PA). Press **Follow this message to ...** to "travel" there and turn on Story mode automatically.
+- **Story mode toggle:** while on, all accessible echoes lose their daily-time and day-index locks and are playable back-to-back from home. While off, the inbox shows the classic one-echo-per-day pacing - useful for on-location visits when you actually are in a city - and the **Story unlock** button still works on any echo without travel or the 24-hour wait.
+- **Story unlock vs. visit vs. deduction:**
+  - **Story unlock** (`py play.py story <id>` or `POST /api/unlock/story`): full memory + token, no GPS, no travel.
+  - **Visit unlock** (`/api/unlock/visit`): full memory + token if physically within the location radius (or explicit demo visit). Browser location is requested only if you press a GPS button.
+  - **Deduction unlock:** standard memory, no token.
+- **Separate saves per city:** the initial city keeps `--save` (default `.local/save.json`); each other city writes its own `<stem>--<pack_id>.json` file next to it, so hopping between cities never wipes another city's progress.
+- **More packs in the selector:** any valid pack folder placed in `content/city-packs/<name>/` appears automatically. Pass `--extra-pack path/to/pack` (repeatable) to `serve.py`/`echoes-serve` to offer other folders too.
 
 ### Play on your phone (mobile web)
 
@@ -67,7 +90,7 @@ The browser prototype is an installable PWA with a responsive small-screen layou
 py serve.py --host 0.0.0.0 --port 8765
 ```
 
-Open `http://<your-PC-IP>:8765` on the same Wi-Fi for demo play, or put the server behind an HTTPS tunnel (`cloudflared tunnel --url http://127.0.0.1:8765`) for real phone GPS — browsers block geolocation on plain LAN HTTP. If the phone is plugged in over USB, `adb reverse tcp:8765 tcp:8765` with `--host 127.0.0.1` works without any tunnel or Wi-Fi exposure. See the [mobile web playtest guide](docs/MOBILE_WEB.md) for install steps, HTTPS/USB options, and a phone checklist.
+Open `http://<your-PC-IP>:8765` on the same Wi-Fi and play immediately with **Story unlock** (Story mode needs no location permission and no HTTPS). Only if you want **real GPS visit unlocks** do you need an HTTPS tunnel (`cloudflared tunnel --url http://127.0.0.1:8765`), since browsers block geolocation on plain LAN HTTP. If the phone is plugged in over USB, `adb reverse tcp:8765 tcp:8765` with `--host 127.0.0.1` also gives you a secure loopback context (`http://127.0.0.1:8765`) without any tunnel or Wi-Fi exposure. See the [mobile web playtest guide](docs/MOBILE_WEB.md) for install steps, HTTPS/USB options, and a phone checklist.
 
 ### Walkthroughs
 
@@ -131,10 +154,11 @@ Each recording starts with fresh demo progress. Your normal `.local/save.json` p
 
 ### Custom city packs
 
-Echoes supports custom city packs. A pack is a directory containing two JSON files:
+Echoes supports custom city packs. A pack is a directory containing two required JSON files (plus an optional manifest):
 
-- `locations.json` — the locations and their coordinates.
-- `echoes.json` — the narrative echoes, including their location references and response choices.
+- `locations.json` - the locations and their coordinates (kept for optional GPS visit play and the schematic map).
+- `echoes.json` - the narrative echoes, including their location references and response choices.
+- `pack.json` *(optional)* - metadata for the city selector and fictional phone-message dispatch: `city`, `title`, `tagline`, `sender`, and `dispatch_message` (see [`content/schemas/README.md`](content/schemas/README.md#optional-packjson-city-selector--fictional-dispatch)).
 
 A minimal working example is available in [`examples/custom-pack/`](examples/custom-pack/). It contains one sample location and one echo, so you can use it as a starting point for your own city pack.
 
@@ -186,7 +210,7 @@ Original contributed city-pack content is licensed under **CC BY 4.0**. Provide 
 
 Read the [custom pack and remix FAQ](CONTRIBUTING.md#can-i-remix-or-publish-my-own-city-pack) for more details about creating, remixing, and publishing city packs.
 
-Wheels built from this repository bundle the pilot city pack by default. Set `ECHOES_PACK` to select a custom pack directory when running an installed package.
+Wheels built from this repository bundle the three city packs (`pilot-city`, `port-vesper`, `ashford`) so city selection works out of the box. Outside the repo checkout, pass `--pack /path/to/pack` (or set `ECHOES_PACK`) to load or offer custom packs.
 
 ### Install as console commands (optional)
 
@@ -203,7 +227,8 @@ On macOS/Linux use `python3 -m pip install -e .`.
 ## What works now
 
 - **Playable pilot slice:** sample echoes with locations, choices, and memory text.
-- **Two unlock paths:** visit (GPS-radius rule in core logic, simulated in prototype) or deduction (no token).
+- **Three unlock paths:** Story (imagined journey - full memory + token, no travel, no daily wait), visit (GPS-radius rule in core logic, optional), or deduction (standard memory, no token).
+- **Play any city, anywhere:** in-app city selector, fictional phone-message journey proposals, Story mode (removes daily-time locks), and separate local saves per city.
 - **Meaningful choices:** comfort, confront, or silence is recorded and drives ending tendency.
 - **Save/resume:** local JSON save with atomic writes and versioned migration support.
 - **Two interfaces:** interactive CLI (`play.py`) and local web prototype (`serve.py`).

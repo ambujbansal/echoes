@@ -1,0 +1,50 @@
+[
+  {
+    "id": "af_001",
+    "day_index": 1,
+    "act": 1,
+    "district": "Railway",
+    "location_id": "loc_af_station",
+    "title": "Departure Board",
+    "preview": "Every board in the station reads 00:00.",
+    "full_memory": "You picture a concourse smelling of coal smoke and cold iron. Every split-flap board clacks at once to a platform that doesn't exist: PLATFORM 0, DESTINATION: HOME, STATUS: BOARDING. A guard blows a whistle that sounds far away.",
+    "standard_memory": "Departure boards flip from midnight to a platform number you cannot quite read.",
+    "choices": [
+      {"id": "af1_comfort", "tone": "comfort", "text": "You don't have to catch it alone.", "flags": ["af_soft"]},
+      {"id": "af1_confront", "tone": "confront", "text": "What does 'home' mean on that board?", "flags": ["af_probe"]},
+      {"id": "af1_silence", "tone": "silence", "text": "Listen to the flaps stop moving.", "flags": ["af_withhold"]}
+    ]
+  },
+  {
+    "id": "af_002",
+    "day_index": 2,
+    "act": 1,
+    "district": "Railway",
+    "location_id": "loc_af_locker",
+    "title": "Key Without a Number",
+    "preview": "A brass key is warm, as if someone just used it.",
+    "full_memory": "In the parcel office, a drawer opens by itself. Inside is a key stamped with a tiny crescent moon and a photograph of the station before the roof was rebuilt. On the back, pencil text reads: 'For whoever finds the phone.'",
+    "standard_memory": "A drawer opens in the parcel office. Inside lies an old key and a faded photograph.",
+    "choices": [
+      {"id": "af2_comfort", "tone": "comfort", "text": "I'll keep it safe for you.", "flags": []},
+      {"id": "af2_confront", "tone": "confront", "text": "What lock does the moon key open?", "flags": []},
+      {"id": "af2_silence", "tone": "silence", "text": "Put the photograph face-down.", "flags": []}
+    ]
+  },
+  {
+    "id": "af_003",
+    "day_index": 3,
+    "act": 1,
+    "district": "Outskirts",
+    "location_id": "loc_af_viaduct",
+    "title": "Snow on the Tracks",
+    "preview": "A train crosses the viaduct that was demolished in 1991.",
+    "full_memory": "Above the valley, snow falls upward in the phone's static. You picture the old iron viaduct whole again: one slow train crosses it, lit windows flickering past like frames of film. In the last window someone waves — and the signal fades into snow.",
+    "standard_memory": "A train crosses an iron viaduct through static. Its windows blur before you can see who is inside.",
+    "choices": [
+      {"id": "af3_comfort", "tone": "comfort", "text": "You made it across. Rest now.", "flags": []},
+      {"id": "af3_confront", "tone": "confront", "text": "Turn back — let me see your face.", "flags": []},
+      {"id": "af3_silence", "tone": "silence", "text": "Let the train disappear into the snow.", "flags": []}
+    ]
+  }
+]

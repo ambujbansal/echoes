@@ -2,7 +2,9 @@
 
 The local browser prototype is an installable progressive web app (PWA). You can play the 5-echo pilot on a phone today — no Unity build, app store, or backend required.
 
-**What works:** Inbox / Map / Archive, schematic map, on-demand GPS with accuracy and distance, server-enforced 40 m visit radius, demo-visit fallback, responses, tokens/endings, and local save on the host machine.
+**What works:** Play from anywhere (no travel or GPS required) via **Story unlock** or the **Story mode** toggle, in-app **city selector** plus **fictional phone-message journey** proposals (Old Harbor pilot, Port Vesper, Ashford, custom packs, with separate saves per city), Inbox / Map / Archive, schematic map, on-demand GPS with accuracy and distance, server-enforced 40 m visit radius, demo-visit fallback, responses, tokens/endings, and local save on the host machine.
+
+> **Simplest phone playtest:** open `http://<your-PC-IP>:8765` over LAN and tap **Story unlock · play from here** (or switch **Story mode** on). You do not need HTTPS, location permission, or physical travel for the mystery. Steps 2-3 below are only needed if you specifically want to test real phone GPS visit unlocks.
 
 **What does not work yet:** native AR, background GPS, offline gameplay (the app shell is cached, but `/api/*` needs the Python server), and iOS/Android store distribution. See `game/README.md` for the planned Unity client.
 
@@ -23,7 +25,7 @@ Find the computer's LAN IP address:
 
 On the phone (same Wi-Fi), open `http://<your-PC-IP>:8765`. If it does not load, allow Python through the Windows Firewall / macOS firewall for private networks.
 
-> Real GPS is blocked on plain `http://` LAN addresses by mobile browsers. The **demo visit** fallback works over LAN; for real GPS, use step 2.
+> Real GPS is blocked on plain `http://` LAN addresses by mobile browsers. **Story unlock** and the **demo visit** fallback work over LAN with no GPS; for real GPS visit unlocks, use step 2 (or step 3's USB loopback).
 
 ## 2. Real phone GPS over HTTPS
 

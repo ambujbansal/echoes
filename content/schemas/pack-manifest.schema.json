@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Optional pack manifest (pack.json)",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "city": {"type": "string", "minLength": 1},
+    "title": {"type": "string", "minLength": 1},
+    "tagline": {"type": "string"},
+    "sender": {"type": "string", "minLength": 1},
+    "dispatch_message": {"type": "string", "minLength": 1}
+  }
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "loc_pv_pier",
+    "name": "Pier Nine Tides",
+    "lat": 46.9820000,
+    "lng": -123.1800000,
+    "radius_m": 40
+  },
+  {
+    "id": "loc_pv_light",
+    "name": "Vesper Lighthouse",
+    "lat": 46.9855000,
+    "lng": -123.1850000,
+    "radius_m": 40
+  },
+  {
+    "id": "loc_pv_arcade",
+    "name": "Salt-Air Arcade",
+    "lat": 46.9785000,
+    "lng": -123.1760000,
+    "radius_m": 40
+  }
+]

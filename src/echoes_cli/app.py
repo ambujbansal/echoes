@@ -5,7 +5,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from echoes_core.content import ContentError, load_city_pack, resolve_pack_dir, validate_pack
+from echoes_core.content import ContentError, load_city_pack, validate_pack
+from echoes_core.packs import discover_packs, resolve_pack_ref
 from echoes_core.progress import ProgressError
 from echoes_core.save import load_state, save_state
 from echoes_core.session import GameSession
@@ -17,7 +18,7 @@ def _now() -> datetime:
 
 def _load_session(pack_dir: str | None, save_path: str) -> tuple[GameSession, Path]:
     try:
-        pack = load_city_pack(resolve_pack_dir(pack_dir))
+        pack = load_city_pack(resolve_pack_ref(pack_dir))
     except ContentError as e:
         raise SystemExit(f"Content invalid:\n{e}") from e
     errors = validate_pack(pack)
@@ -28,8 +29,16 @@ def _load_session(pack_dir: str | None, save_path: str) -> tuple[GameSession, Pa
     return GameSession(pack, state=state), save
 
 
+def _prepare_session(args) -> tuple[GameSession, Path]:
+    session, save = _load_session(getattr(args, "pack", None), args.save)
+    if getattr(args, "story", False):
+        session.set_story_mode(True)
+        save_state(session.state, save)
+    return session, save
+
+
 def cmd_list(args) -> int:
-    session, _ = _load_session(args.pack, args.save)
+    session, _ = _prepare_session(args)
     now = _now()
     views = session.list_echo_views(now)
     ending = session.ending_summary()
@@ -96,15 +105,38 @@ def cmd_visit(args) -> int:
 
 
 def cmd_deduction(args) -> int:
-    session, save = _load_session(args.pack, args.save)
+    session, save = _prepare_session(args)
     session.unlock_deduction(args.echo_id)
     save_state(session.state, save)
     print(f"Unlocked {args.echo_id} by deduction (standard memory, no token). State saved.")
     return 0
 
 
+def cmd_story(args) -> int:
+    session, save = _prepare_session(args)
+    try:
+        session.unlock_story(args.echo_id)
+    except ProgressError as e:
+        print(f"Error: {e}")
+        return 2
+    save_state(session.state, save)
+    print(f"Unlocked {args.echo_id} by story (full memory, no travel needed). State saved.")
+    return 0
+
+
+def cmd_packs(args) -> int:
+    entries = discover_packs([args.pack] if args.pack else None)
+    if getattr(args, "json", False):
+        print(json.dumps({"packs": entries}, ensure_ascii=False))
+        return 0
+    for entry in entries:
+        print(f"{entry['id']}  |  {entry['city']} — {entry['title']} ({entry['echo_count']} echoes)")
+        print(f"    {entry['tagline']}")
+    return 0
+
+
 def cmd_respond(args) -> int:
-    session, save = _load_session(args.pack, args.save)
+    session, save = _prepare_session(args)
     try:
         session.respond(args.echo_id, args.tone, _now())
     except ProgressError as e:
@@ -127,7 +159,8 @@ def cmd_reset(args) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Echoes of Yesterday local CLI")
-    p.add_argument("--pack", default=None, help="City pack directory (defaults to the bundled pilot pack)")
+    p.add_argument("--pack", default=None, help="City pack directory, pack id, or city name (defaults to the bundled pilot pack; see `packs` command)")
+    p.add_argument("--story", action="store_true", help="Enable Story mode (play from anywhere, anytime; removes daily-time locks and persists in save)")
     p.add_argument("--save", default=".local/save.json")
     sub = p.add_subparsers(dest="cmd", required=True)
 
@@ -146,6 +179,14 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("deduction", help="Unlock via deduction path")
     s.add_argument("echo_id")
     s.set_defaults(func=cmd_deduction)
+
+    s = sub.add_parser("story", help="Unlock full memory by story/imagined journey without visiting")
+    s.add_argument("echo_id")
+    s.set_defaults(func=cmd_story)
+
+    s = sub.add_parser("packs", help="List city packs available for selection")
+    s.add_argument("--json", action="store_true", help="Output JSON instead of text")
+    s.set_defaults(func=cmd_packs)
 
     s = sub.add_parser("respond", help="Respond with a tone and complete echo")
     s.add_argument("echo_id")

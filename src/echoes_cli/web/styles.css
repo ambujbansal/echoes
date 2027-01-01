@@ -138,4 +138,11 @@ body {
   .stat .label { font-size: 10px; }
   .kv { grid-template-columns: 1fr; gap: 2px; }
 }
+.journey-panel { margin: 12px 0; display: flex; flex-direction: column; gap: 8px; }
+.journey-box { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); }
+.city-select { width: 100%; margin-top: 6px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 14px; min-height: 40px; }
+.dispatch-card { padding: 10px 12px; border: 1px solid var(--amber-dim); border-radius: 12px; background: #221e1b; font-size: 12px; }
+.dispatch-card .msg { margin: 6px 0 10px; line-height: 1.45; color: var(--text); }
+.mode-toggle { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.35; cursor: pointer; }
+.mode-toggle input { margin-top: 2px; width: 16px; height: 16px; accent-color: var(--amber); }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }

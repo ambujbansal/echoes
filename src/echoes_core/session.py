@@ -45,6 +45,9 @@ class GameSession:
                 status = "unlocked"
             elif not self.service.can_access_echo(self.state, echo):
                 status = "locked_paywall"
+            elif self.state.story_mode:
+                # Story mode: no location and no daily-time lock.
+                status = "available"
             else:
                 is_next = echo.day_index == self.state.current_day_index
                 is_future = echo.day_index > self.state.current_day_index
@@ -91,6 +94,16 @@ class GameSession:
         if not self.service.can_access_echo(self.state, echo):
             raise ProgressError("Echo is locked behind full game entitlement")
         self.service.unlock_by_deduction(self.state, echo)
+
+    def unlock_story(self, echo_id: str) -> None:
+        """Unlock full memory by story/imagined journey without visiting the location."""
+        echo = self.get_echo(echo_id)
+        if not self.service.can_access_echo(self.state, echo):
+            raise ProgressError("Echo is locked behind full game entitlement")
+        self.service.unlock_by_story(self.state, echo)
+
+    def set_story_mode(self, enabled: bool) -> None:
+        self.state.story_mode = bool(enabled)
 
     def respond(self, echo_id: str, tone: Tone | str, now: datetime) -> None:
         echo = self.get_echo(echo_id)

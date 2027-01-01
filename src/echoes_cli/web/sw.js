@@ -2,7 +2,7 @@
  * Caches static UI assets only; /api/* requests always go to the local server
  * so saves, unlocks, responses, and map state stay authoritative and live.
  */
-const CACHE = 'echoes-shell-v1';
+const CACHE = 'echoes-shell-v2';
 const SHELL = [
   '/',
   '/index.html',

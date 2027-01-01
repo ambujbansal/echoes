@@ -8,11 +8,11 @@
 
 ## What M1 must answer
 
-1. **Comprehension:** Can a new player receive an echo, understand the unlock paths, respond, and see their progress without explanation?
-2. **Location friction:** Do browser permissions, HTTPS, GPS accuracy, and physical travel feel acceptable — or do they stop the player?
-3. **Emotional pull:** Does the 1998/Mara premise make the player want echo 6 and the next day's message?
-4. **Pacing & return intent:** Given one echo per day, would they come back tomorrow?
-5. **Privacy comfort:** Are they comfortable granting location access for this kind of game?
+1. **Comprehension:** Can a new player receive an echo, understand the unlock paths (Story unlock vs. GPS visit vs. deduction), respond, and see their progress without explanation?
+2. **Location friction & armchair mystery (pivot check):** Without leaving home (using **Story mode** / **Story unlock** in Old Harbor, Port Vesper, or Ashford), does the player still feel like they are *solving a mystery* rather than just reading a story? Would they ever bother with physical travel, and if so for what (on-location exploration, local history/learning about a city they are visiting)?
+3. **City switching & fictional journey:** Do players find and use the city selector and the **Incoming message / Follow this message** dispatch on their own? Does a fictional phone message make them want to pretend they are in the other city?
+4. **Emotional pull:** Does the premise make the player want the next echo, and does back-to-back Story pacing help or hurt that pull compared with one-echo-per-day?
+5. **Privacy comfort:** If offered optional GPS on-location mode, are they comfortable granting location access for this kind of game? (Story mode requires no location permission.)
 
 ## Go / no-go rule for M2
 

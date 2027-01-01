@@ -33,11 +33,18 @@ class ProgressService:
         return state.full_game_unlocked
 
     def is_echo_available_now(self, state: PlayerState, now: datetime) -> bool:
+        # Story mode removes the daily-time wait so players can play from home/anywhere, anytime.
+        if state.story_mode:
+            return True
         return self.scheduler.is_available(
             now,
             state.last_completed_at,
             memory_flood_unlocked=state.memory_flood_unlocked,
         )
+
+    def unlock_by_story(self, state: PlayerState, echo: Echo) -> None:
+        """Armchair/story unlock: full mystery memory without visiting the place."""
+        state.unlocked_echoes[echo.id] = UnlockMode.STORY
 
     def unlock_by_visit(
         self,
@@ -62,7 +69,8 @@ class ProgressService:
     def complete_echo(self, state: PlayerState, echo: Echo, choice_tone: Tone, now: datetime) -> None:
         if not self.can_access_echo(state, echo):
             raise ProgressError("Echo is locked behind full game entitlement")
-        if not self.is_echo_available_now(state, now):
+        is_story_unlock = state.unlocked_echoes.get(echo.id) == UnlockMode.STORY
+        if not is_story_unlock and not self.is_echo_available_now(state, now):
             raise ProgressError("Next echo is not available yet")
         if echo.id not in state.unlocked_echoes:
             raise ProgressError("Echo must be unlocked before completion")
@@ -74,7 +82,10 @@ class ProgressService:
         state.last_completed_at = now
         state.current_day_index = max(state.current_day_index, echo.day_index + 1)
 
-        if state.unlocked_echoes.get(echo.id) == UnlockMode.VISIT and not state.has_token(echo.id):
+        if (
+            state.unlocked_echoes.get(echo.id) in (UnlockMode.VISIT, UnlockMode.STORY)
+            and not state.has_token(echo.id)
+        ):
             state.tokens.append(echo.id)
 
         # Unlock memory flood after Act III (day 45) as per GDD mitigation idea.

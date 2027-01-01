@@ -24,6 +24,8 @@ jobs:
       - name: Validate bundled and example content packs
         run: |
           python tools/validate_content.py content/city-packs/pilot-city
+          python tools/validate_content.py content/city-packs/port-vesper
+          python tools/validate_content.py content/city-packs/ashford
           python tools/validate_content.py examples/custom-pack
       - name: Check docs status counts
         run: python tools/sync_status.py --check

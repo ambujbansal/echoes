@@ -1,0 +1,23 @@
+[
+  {
+    "id": "loc_af_station",
+    "name": "Ashford Central",
+    "lat": 47.3500000,
+    "lng": -121.9000000,
+    "radius_m": 40
+  },
+  {
+    "id": "loc_af_locker",
+    "name": "Parcel Office",
+    "lat": 47.3512000,
+    "lng": -121.9020000,
+    "radius_m": 40
+  },
+  {
+    "id": "loc_af_viaduct",
+    "name": "Snow Viaduct",
+    "lat": 47.3475000,
+    "lng": -121.9040000,
+    "radius_m": 40
+  }
+]

@@ -22,3 +22,15 @@ py tools/validate_content.py examples/custom-pack
 - **`day_index` values are contiguous starting at `1`** (e.g. `1, 2, 3`, never `1, 2, 4` or `2, 3`). New saves start at `current_day_index = 1`, and completing an echo sets `current_day_index = max(current_day_index, day_index + 1)`. An echo is `available` only when its `day_index` equals `current_day_index` (or is older), so starting above day 1 or leaving a gap strands later echoes in `locked_time`.
 
 Multiple echoes may share the same location on different days, and packs may define more locations than are referenced by current echoes. Packs with more than 15 echoes are valid content (`free_echo_limit` is a `ProgressService` setting, not a pack limit).
+
+## Optional `pack.json` (city selector & fictional dispatch)
+
+A pack directory may also include an optional `pack.json` ([`pack-manifest.schema.json`](pack-manifest.schema.json)). It is **not** required by `validate_pack` and is ignored by the core state machine, but `src/echoes_core/packs.py` reads it to populate the in-app city selector and the fictional phone-message journey proposal:
+
+- `city` (string): display city name (defaults to a title-cased folder name).
+- `title` (string): story/pack title shown next to the city.
+- `tagline` (string): short pitch shown in the inbox home view.
+- `sender` (string): who the fictional dispatch message appears to come from (default `Unknown sender`).
+- `dispatch_message` (string): the phone-message text inviting the player to pretend they are in that city (defaults to a generated invitation if omitted).
+
+Packs placed in `content/city-packs/<name>/` are discovered automatically by `echoes packs`, `echoes --pack <id-or-city-name>`, and the browser city selector. Every discovered pack must still pass `validate_pack` (invalid folders are skipped safely).

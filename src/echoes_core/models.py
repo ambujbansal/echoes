@@ -15,6 +15,7 @@ class Tone(str, Enum):
 class UnlockMode(str, Enum):
     VISIT = "visit"
     DEDUCTION = "deduction"
+    STORY = "story"
 
 
 @dataclass(slots=True)
@@ -60,6 +61,7 @@ class PlayerState:
     full_game_unlocked: bool = False
     last_completed_at: datetime | None = None
     memory_flood_unlocked: bool = False
+    story_mode: bool = False
 
     def has_completed(self, echo_id: str) -> bool:
         return echo_id in self.completed_echoes

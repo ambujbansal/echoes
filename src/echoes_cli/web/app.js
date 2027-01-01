@@ -59,6 +59,99 @@ function renderStats() {
     <div class="stat"><div class="label">Ending</div><div class="value" style="font-size:14px;line-height:1.2;margin-top:8px">${escapeHtml(s.ending)}</div></div>`;
 }
 
+function renderJourneyPanel() {
+  const root = document.getElementById('journeyPanel');
+  if (!root || !state.data) return;
+  const packs = state.data.packs || [];
+  const storyOn = !!state.data.state.story_mode;
+  const proposal = state.data.journey_proposal;
+  const options = packs.map(p => `
+    <option value="${escapeAttr(p.id)}" ${p.active ? 'selected' : ''}>
+      ${escapeHtml(p.city)} — ${escapeHtml(p.title)} (${p.completed}/${p.echo_count})
+    </option>`).join('');
+
+  root.innerHTML = `
+    <div class="journey-box">
+      <label for="citySelect" class="eyebrow" style="display:block;margin:0;">Play a city (no travel needed)</label>
+      <select id="citySelect" class="city-select">${options}</select>
+      <label class="mode-toggle" style="margin-top:10px;">
+        <input type="checkbox" id="storyModeToggle" ${storyOn ? 'checked' : ''} />
+        <span><strong>Story mode</strong> · play from home, anytime<br />
+          <span class="muted">${storyOn ? 'All echoes open — no GPS, no daily wait.' : 'Off: daily pacing applies (GPS unlock still optional via Story unlock).'}</span>
+        </span>
+      </label>
+    </div>
+    ${proposal ? `
+    <div class="dispatch-card" role="region" aria-label="Incoming phone message">
+      <div class="eyebrow">INCOMING MESSAGE · ${escapeHtml(proposal.city)}</div>
+      <p class="msg">${escapeHtml(proposal.dispatch_message)}</p>
+      <button type="button" class="btn secondary" id="journeyBtn" style="width:100%;font-size:12px;padding:8px 10px;">
+        Follow this message to ${escapeHtml(proposal.city)}
+      </button>
+    </div>` : ''}`;
+
+  const select = document.getElementById('citySelect');
+  if (select) {
+    select.addEventListener('change', () => {
+      const storyToggle = document.getElementById('storyModeToggle');
+      switchCity(select.value, storyToggle ? storyToggle.checked : storyOn);
+    });
+  }
+  const toggle = document.getElementById('storyModeToggle');
+  if (toggle) toggle.addEventListener('change', () => setStoryMode(toggle.checked));
+  const journeyBtn = document.getElementById('journeyBtn');
+  if (journeyBtn && proposal) {
+    journeyBtn.addEventListener('click', () => switchCity(proposal.id, true, true));
+  }
+}
+
+function firstUnfinishedId() {
+  const next = (state.data.echoes || []).find(e => e.status !== 'completed') || (state.data.echoes || [])[0];
+  return next ? next.id : null;
+}
+
+async function switchCity(packId, storyMode, fromMessage = false) {
+  if (!packId || state.busy) return;
+  try {
+    state.busy = true;
+    await api('/api/packs/select', {
+      method: 'POST',
+      body: JSON.stringify({ pack_id: packId, story_mode: !!storyMode }),
+    });
+    state.selectedId = null;
+    state.selectedEcho = null;
+    state.player = null;
+    state.geoMessage = '';
+    state.view = 'inbox';
+    await refresh(null);
+    const nextId = firstUnfinishedId();
+    if (nextId) await selectEcho(nextId);
+    const city = state.data.active_pack ? state.data.active_pack.city : packId;
+    toast(fromMessage ? `Journeying to ${city} · Story mode on` : `Now playing ${city}`);
+  } catch (error) {
+    toast(error.message);
+    await refresh(state.selectedId).catch(() => {});
+  } finally {
+    state.busy = false;
+  }
+}
+
+async function setStoryMode(enabled) {
+  try {
+    state.busy = true;
+    await api('/api/mode', {
+      method: 'POST',
+      body: JSON.stringify({ story_mode: !!enabled }),
+    });
+    await refresh(state.selectedId);
+    toast(enabled ? 'Story mode on — play anytime, no travel' : 'Story mode off — daily pacing restored');
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    state.busy = false;
+  }
+}
+
 function updateNav() {
   const active = state.view === 'map' || state.view === 'archive' ? state.view : 'inbox';
   document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -95,12 +188,15 @@ function onEchoListKeydown(event) {
 }
 
 function renderPhoneHome() {
-  document.getElementById('screenTitle').textContent = 'Inbox';
+  const pack = state.data.active_pack;
+  const city = pack ? pack.city : 'this city';
+  document.getElementById('screenTitle').textContent = pack ? `${pack.city} · Inbox` : 'Inbox';
   document.getElementById('screenContent').innerHTML = `
     <div class="empty">
-      <div class="eyebrow">INBOX</div>
-      <h2>One echo at a time</h2>
-      <p class="muted">Select an echo from the left. Visit unlock gives a token. Deduction unlock gives the standard memory but no token.</p>
+      <div class="eyebrow">${escapeHtml(city.toUpperCase())} · NO TRAVEL REQUIRED</div>
+      <h2>The mystery comes to you</h2>
+      <p class="muted">Pretend you are in ${escapeHtml(city)} — from home or anywhere. Open any echo and choose <strong>Story unlock</strong> for the full memory and token, with no GPS and no daily wait. Switch cities above or follow the incoming phone message.</p>
+      ${pack ? `<p class="muted" style="font-size:13px;">${escapeHtml(pack.tagline)}</p>` : ''}
       <div style="margin-top:20px; padding:14px; border:1px solid #4a4038; border-radius:12px; background:#221e1b;">
         <div class="eyebrow">ENDING TENDENCY</div>
         <div style="margin-top:8px; color:#ebe1d2;">${escapeHtml(state.data.state.ending)}</div>
@@ -117,34 +213,38 @@ function renderEcho() {
   document.getElementById('screenTitle').textContent = e.title;
   const canUnlock = !e.unlocked_mode && !e.completed;
   const canRespond = !!e.unlocked_mode && !e.completed;
-  const memory = e.unlocked_mode === 'visit'
+  const storyOn = !!state.data.state.story_mode;
+  const city = state.data.active_pack ? state.data.active_pack.city : '';
+  const memory = (e.unlocked_mode === 'visit' || e.unlocked_mode === 'story')
     ? e.full_memory
     : e.unlocked_mode === 'deduction'
       ? e.standard_memory
       : e.preview;
   const distance = state.player ? haversineM(state.player.lat, state.player.lng, e.location.lat, e.location.lng) : null;
   const within = distance !== null && distance <= e.location.radius_m;
+  const unlockLabels = { story: 'story (imagined journey)', visit: 'visit', deduction: 'deduction' };
   document.getElementById('screenContent').innerHTML = `
-    <div class="eyebrow">ECHO ${escapeHtml(e.id.replace('echo_', ''))}</div>
+    <div class="eyebrow">${escapeHtml((city ? city + ' · ' : '') + 'ECHO ' + e.id)}</div>
     <h2 style="margin:6px 0 8px;color:#d6a04a;font-size:30px;line-height:1.1">${escapeHtml(e.title)}</h2>
-    <div class="muted" style="margin-bottom:14px;">${escapeHtml(e.location.name)}</div>
+    <div class="muted" style="margin-bottom:14px;">${escapeHtml(e.location.name)} · imagine being here</div>
     <div class="memory">${escapeHtml(memory)}</div>
-    <div class="muted" style="font-size:13px;">${e.unlocked_mode ? `Unlocked by ${escapeHtml(e.unlocked_mode)}.` : 'Locked. Use browser GPS or the demo visit fallback, or unlock by deduction.'}</div>
-    <div class="geo-status" role="status" aria-live="polite">${escapeHtml(gpsStatusText(e))}</div>`;
+    <div class="muted" style="font-size:13px;">${e.unlocked_mode ? `Unlocked by ${escapeHtml(unlockLabels[e.unlocked_mode] || e.unlocked_mode)}.` : 'Locked. Use Story unlock to play right here — no travel or GPS needed.'}</div>
+    ${storyOn ? '' : `<div class="geo-status" role="status" aria-live="polite">${escapeHtml(gpsStatusText(e))}</div>`}`;
 
   document.getElementById('detailContent').innerHTML = `
-    <div class="eyebrow">ECHO DETAIL</div>
+    <div class="eyebrow">ECHO DETAIL · ${escapeHtml(city)}</div>
     <h2 id="echoDetailTitle" tabindex="-1">${escapeHtml(e.title)}</h2>
-    <div class="meta muted">${escapeHtml(e.location.name)} · lat ${e.location.lat}, lng ${e.location.lng} · radius ${e.location.radius_m}m</div>
-    <div class="kv"><div class="muted">Status</div><div>${e.completed ? 'Completed' : e.unlocked_mode ? 'Unlocked (' + escapeHtml(e.unlocked_mode) + ')' : 'Locked'}</div></div>
-    <div class="kv"><div class="muted">Your distance</div><div>${distance === null ? 'Use browser location to check' : `${distance.toFixed(1)} m (${within ? 'within' : 'outside'} ${e.location.radius_m} m)`}</div></div>
-    <div class="kv"><div class="muted">Unlock rule</div><div>Visit = full memory + token. Deduction = standard memory, no token.</div></div>
+    <div class="meta muted">${escapeHtml(e.location.name)}${city ? ' · ' + escapeHtml(city) : ''}</div>
+    <div class="kv"><div class="muted">Status</div><div>${e.completed ? 'Completed' : e.unlocked_mode ? 'Unlocked (' + escapeHtml(e.unlocked_mode) + ')' : 'Ready to play'}</div></div>
+    <div class="kv"><div class="muted">Travel needed?</div><div>${e.unlocked_mode ? 'No — already unlocked' : 'Never for Story unlock. Optional for GPS visit.'}</div></div>
+    <div class="kv"><div class="muted">Unlock rule</div><div>Story = full memory + token, anytime, no travel. Visit (on location) = full memory + token. Deduction = standard memory, no token.</div></div>
     <div class="actions">
-      <button type="button" class="btn" id="gpsBtn" ${canUnlock ? '' : 'disabled'}>Unlock with my GPS</button>
+      <button type="button" class="btn" id="storyBtn" ${canUnlock ? '' : 'disabled'}>Story unlock · play from here</button>
+      <button type="button" class="btn secondary" id="gpsBtn" ${canUnlock ? '' : 'disabled'}>Unlock with my GPS</button>
       <button type="button" class="btn secondary" id="visitBtn" ${canUnlock ? '' : 'disabled'}>Demo visit (at location)</button>
       <button type="button" class="btn secondary" id="deductionBtn" ${canUnlock ? '' : 'disabled'}>Unlock by deduction</button>
     </div>
-    <div class="geo-status" role="status" aria-live="polite">${escapeHtml(gpsStatusText(e))}</div>
+    <div class="geo-status" role="status" aria-live="polite">${escapeHtml(storyOn ? 'Story mode on — no GPS or daily wait.' : gpsStatusText(e))}</div>
     <div class="section-title">Respond</div>
     <div class="muted" style="margin-bottom:10px;">Choose a tone. Response is saved immediately and affects ending tendency.</div>
     <div class="choices">
@@ -155,9 +255,11 @@ function renderEcho() {
         </button>`).join('')}
     </div>`;
 
+  const storyBtn = document.getElementById('storyBtn');
   const gpsBtn = document.getElementById('gpsBtn');
   const visitBtn = document.getElementById('visitBtn');
   const deductionBtn = document.getElementById('deductionBtn');
+  if (storyBtn) storyBtn.addEventListener('click', unlockStory);
   if (gpsBtn) gpsBtn.addEventListener('click', () => unlockVisit(true));
   if (visitBtn) visitBtn.addEventListener('click', () => unlockVisit(false));
   if (deductionBtn) deductionBtn.addEventListener('click', unlockDeduction);
@@ -193,7 +295,10 @@ function mapPoint(lat, lng, bounds) {
 }
 
 function renderMap() {
-  document.getElementById('screenTitle').textContent = 'Map';
+  const pack = state.data.active_pack;
+  const cityName = pack ? pack.city : 'City';
+  const storyOn = !!state.data.state.story_mode;
+  document.getElementById('screenTitle').textContent = `${cityName} · Map`;
   const locations = state.data.locations || [];
   const echoesById = Object.fromEntries(state.data.echoes.map(e => [e.id, e]));
   const bounds = mapBounds(locations);
@@ -226,12 +331,12 @@ function renderMap() {
   }).join('');
 
   document.getElementById('screenContent').innerHTML = `
-    <div class="eyebrow">MAP · PILOT CITY</div>
-    <h2 style="margin:6px 0 8px;color:#d6a04a;">Find the echo</h2>
-    <p class="muted" style="margin-top:0;">Pins are echo locations. Request browser location to see your distance, then open a location to unlock it.</p>
+    <div class="eyebrow">MAP · ${escapeHtml(cityName.toUpperCase())}</div>
+    <h2 style="margin:6px 0 8px;color:#d6a04a;">Places the signal remembers</h2>
+    <p class="muted" style="margin-top:0;">${storyOn ? 'Imagined places in ' + escapeHtml(cityName) + ' — tap any pin to Story-unlock it without visiting.' : 'Pins are echo locations. You can always Story-unlock without travel, or use GPS if you happen to be there.'}</p>
     <div class="map-toolbar">
-      <button type="button" class="btn" id="geoBtn">Use my location</button>
-      <span class="geo-status" role="status" aria-live="polite">${escapeHtml(gpsStatusText())}</span>
+      <button type="button" class="btn secondary" id="geoBtn">Use my location (optional)</button>
+      <span class="geo-status" role="status" aria-live="polite">${escapeHtml(storyOn ? 'Not needed in Story mode' : gpsStatusText())}</span>
     </div>
     <div class="map-canvas" role="group" aria-label="Schematic map of echo locations">
       <span class="map-axis map-axis-n">N</span>
@@ -242,9 +347,9 @@ function renderMap() {
     <div class="map-list" aria-label="Echo locations">${locationList}</div>`;
 
   document.getElementById('detailContent').innerHTML = `
-    <div class="eyebrow">LOCATION LOOP</div>
-    <h2>Real GPS, safe fallback</h2>
-    <p class="muted">The browser asks for your location only when you press <strong>Use my location</strong> or <strong>Unlock with my GPS</strong>. The server still enforces the 40 m visit radius.</p>
+    <div class="eyebrow">ON-LOCATION MODE (OPTIONAL)</div>
+    <h2>Exploring ${escapeHtml(cityName)} in person?</h2>
+    <p class="muted">You never have to travel: Story unlock works from anywhere. If you are actually in a city and turn Story mode off, GPS visit unlocks let you discover real places (and learn about them).</p>
     <div class="kv"><div class="muted">GPS status</div><div>${escapeHtml(gpsStatusText())}</div></div>
     <div class="kv"><div class="muted">Map type</div><div>Schematic, generated from the city-pack coordinates. No external map service or API key.</div></div>
     <p class="muted">If permission is denied or accuracy is poor, use the demo visit fallback from any echo. The accessible location list below the map is keyboard-friendly too.</p>`;
@@ -274,7 +379,7 @@ function renderArchive() {
     <div class="kv"><div class="muted">Tokens</div><div>${state.data.state.tokens}</div></div>
     <div class="kv"><div class="muted">Ending tendency</div><div>${escapeHtml(state.data.state.ending)}</div></div>
     <p class="muted">${escapeHtml(state.data.state.ending_summary)}</p>
-    <p class="muted">Visit unlocks add tokens; deduction unlocks do not.</p>`;
+    <p class="muted">Story and visit unlocks add tokens; deduction unlocks do not. Each city keeps its own local save.</p>`;
   document.querySelectorAll('#screenContent .echo-item').forEach(btn => btn.addEventListener('click', () => selectEcho(btn.dataset.id)));
 }
 
@@ -373,6 +478,7 @@ async function locateMe(announce = true) {
 async function refresh(selectId = state.selectedId) {
   state.data = await api('/api/state');
   renderStats();
+  renderJourneyPanel();
   renderList();
   if (selectId) {
     state.selectedId = selectId;
@@ -414,6 +520,21 @@ async function unlockVisit(useGps = false) {
     state.busy = true;
     const response = await api('/api/unlock/visit', { method: 'POST', body: JSON.stringify(payload) });
     toast(`Unlocked by visit (${response.distance_m.toFixed(1)} m)`);
+    await refresh(state.selectedId);
+    document.querySelector('#detailContent .choice:not(:disabled)')?.focus();
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    state.busy = false;
+  }
+}
+
+async function unlockStory() {
+  if (!state.selectedId || state.busy) return;
+  try {
+    state.busy = true;
+    await api('/api/unlock/story', { method: 'POST', body: JSON.stringify({ echo_id: state.selectedId }) });
+    toast('Story unlocked — full memory, no travel');
     await refresh(state.selectedId);
     document.querySelector('#detailContent .choice:not(:disabled)')?.focus();
   } catch (error) {
