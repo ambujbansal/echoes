@@ -4,7 +4,7 @@ The local browser prototype is an installable progressive web app (PWA). You can
 
 **What works:** Play from anywhere (no travel or GPS required) via **Story unlock** or the **Story mode** toggle, in-app **city selector** plus **fictional phone-message journey** proposals (Old Harbor pilot, Port Vesper, Ashford, custom packs, with separate saves per city), Inbox / Map / Archive, schematic map, on-demand GPS with accuracy and distance, server-enforced 40 m visit radius, demo-visit fallback, responses, tokens/endings, and local save on the host machine.
 
-> **Simplest phone playtest:** open `http://<your-PC-IP>:8765` over LAN and tap **Story unlock · play from here** (or switch **Story mode** on). You do not need HTTPS, location permission, or physical travel for the mystery. Steps 2-3 below are only needed if you specifically want to test real phone GPS visit unlocks.
+> **Simplest phone playtest:** open `http://<your-PC-IP>:8765` over LAN. It opens on the **Play** tab — tap **Start playing**, read the memory and clue, pick a reply, and tap **Next echo** until the city ends. No HTTPS, location permission, or travel is needed (Story unlock runs automatically in the Play flow). Steps 2-3 below are only needed if you specifically want to test real phone GPS visit unlocks.
 
 **What does not work yet:** native AR, background GPS, offline gameplay (the app shell is cached, but `/api/*` needs the Python server), and iOS/Android store distribution. See `game/README.md` for the planned Unity client.
 

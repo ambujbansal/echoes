@@ -89,6 +89,7 @@ def parse_echoes(raw_echoes: list[dict]) -> list[Echo]:
                 tone=Tone(c["tone"]),
                 text=c["text"],
                 flags=c.get("flags", []),
+                reply=c.get("reply", "") or "",
             )
             for c in raw.get("choices", [])
         ]
@@ -104,6 +105,7 @@ def parse_echoes(raw_echoes: list[dict]) -> list[Echo]:
                 full_memory=raw.get("full_memory", raw["preview"]),
                 standard_memory=raw.get("standard_memory", raw["preview"]),
                 choices=choices,
+                clue=raw.get("clue", "") or "",
             )
         )
     return sorted(echoes, key=lambda e: e.day_index)
@@ -229,6 +231,9 @@ def validate_pack(pack: dict) -> list[str]:
             if not _is_non_empty_str(echo.get(field)):
                 errors.append(f"Echo {label} must have a non-empty string {field}")
 
+        if "clue" in echo and not isinstance(echo["clue"], str):
+            errors.append(f"Echo {label} clue must be a string when present")
+
         choices = echo.get("choices")
         if not isinstance(choices, list):
             errors.append(f"Echo {label} choices must be a JSON array")
@@ -267,6 +272,9 @@ def validate_pack(pack: dict) -> list[str]:
                 flags = choice["flags"]
                 if not isinstance(flags, list) or not all(isinstance(f, str) for f in flags):
                     errors.append(f"Echo {label} choice {clabel} flags must be an array of strings")
+
+            if "reply" in choice and not isinstance(choice["reply"], str):
+                errors.append(f"Echo {label} choice {clabel} reply must be a string when present")
 
         missing_tones = [t for t in VALID_TONES if t not in tones]
         if missing_tones:

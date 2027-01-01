@@ -10,10 +10,35 @@
     "full_memory": "You picture a concourse smelling of coal smoke and cold iron. Every split-flap board clacks at once to a platform that doesn't exist: PLATFORM 0, DESTINATION: HOME, STATUS: BOARDING. A guard blows a whistle that sounds far away.",
     "standard_memory": "Departure boards flip from midnight to a platform number you cannot quite read.",
     "choices": [
-      {"id": "af1_comfort", "tone": "comfort", "text": "You don't have to catch it alone.", "flags": ["af_soft"]},
-      {"id": "af1_confront", "tone": "confront", "text": "What does 'home' mean on that board?", "flags": ["af_probe"]},
-      {"id": "af1_silence", "tone": "silence", "text": "Listen to the flaps stop moving.", "flags": ["af_withhold"]}
-    ]
+      {
+        "id": "af1_comfort",
+        "tone": "comfort",
+        "text": "You don't have to catch it alone.",
+        "flags": [
+          "af_soft"
+        ],
+        "reply": "A whistle answers from somewhere under the concourse. \"Good,\" the PA crackles, almost human now. \"Then stand on the yellow line and look down.\""
+      },
+      {
+        "id": "af1_confront",
+        "tone": "confront",
+        "text": "What does 'home' mean on that board?",
+        "flags": [
+          "af_probe"
+        ],
+        "reply": "\"Home is where the ticket says you got off,\" the PA says flatly. \"Nobody gets off at Platform Zero unless they left something behind.\""
+      },
+      {
+        "id": "af1_silence",
+        "tone": "silence",
+        "text": "Listen to the flaps stop moving.",
+        "flags": [
+          "af_withhold"
+        ],
+        "reply": "One by one the flaps stop clacking, except a single row spelling HOME over and over."
+      }
+    ],
+    "clue": "The boards read PLATFORM 0, DESTINATION: HOME - a platform missing from every Ashford timetable."
   },
   {
     "id": "af_002",
@@ -26,10 +51,38 @@
     "full_memory": "In the parcel office, a drawer opens by itself. Inside is a key stamped with a tiny crescent moon and a photograph of the station before the roof was rebuilt. On the back, pencil text reads: 'For whoever finds the phone.'",
     "standard_memory": "A drawer opens in the parcel office. Inside lies an old key and a faded photograph.",
     "choices": [
-      {"id": "af2_comfort", "tone": "comfort", "text": "I'll keep it safe for you.", "flags": []},
-      {"id": "af2_confront", "tone": "confront", "text": "What lock does the moon key open?", "flags": []},
-      {"id": "af2_silence", "tone": "silence", "text": "Put the photograph face-down.", "flags": []}
-    ]
+      {
+        "id": "af2_comfort",
+        "tone": "comfort",
+        "text": "I'll keep it safe for you.",
+        "flags": [
+          "af_moon_key",
+          "af_key_for_finder"
+        ],
+        "reply": "\"She left it in the parcel office before the roof burned,\" a voice says - Mara's voice, older and tired. \"Keep it warm. It opens what the timetable hid.\""
+      },
+      {
+        "id": "af2_confront",
+        "tone": "confront",
+        "text": "What lock does the moon key open?",
+        "flags": [
+          "af_moon_key",
+          "af_key_for_finder"
+        ],
+        "reply": "\"Locker Zero,\" the PA answers before you finish. \"It's been out of service since 1991. So has the man who built it.\""
+      },
+      {
+        "id": "af2_silence",
+        "tone": "silence",
+        "text": "Put the photograph face-down.",
+        "flags": [
+          "af_moon_key",
+          "af_key_for_finder"
+        ],
+        "reply": "Paper rustles in the drawer. Someone turns the photograph over again, so the pencil note faces up."
+      }
+    ],
+    "clue": "The moon-stamped key and its note ('For whoever finds the phone') prove Mara expected you to have it."
   },
   {
     "id": "af_003",
@@ -42,9 +95,34 @@
     "full_memory": "Above the valley, snow falls upward in the phone's static. You picture the old iron viaduct whole again: one slow train crosses it, lit windows flickering past like frames of film. In the last window someone waves — and the signal fades into snow.",
     "standard_memory": "A train crosses an iron viaduct through static. Its windows blur before you can see who is inside.",
     "choices": [
-      {"id": "af3_comfort", "tone": "comfort", "text": "You made it across. Rest now.", "flags": []},
-      {"id": "af3_confront", "tone": "confront", "text": "Turn back — let me see your face.", "flags": []},
-      {"id": "af3_silence", "tone": "silence", "text": "Let the train disappear into the snow.", "flags": []}
-    ]
+      {
+        "id": "af3_comfort",
+        "tone": "comfort",
+        "text": "You made it across. Rest now.",
+        "flags": [
+          "af_waving_window"
+        ],
+        "reply": "The train slows as it passes you. In the last lit window, a woman lifts a brass key and holds it against the glass."
+      },
+      {
+        "id": "af3_confront",
+        "tone": "confront",
+        "text": "Turn back — let me see your face.",
+        "flags": [
+          "af_waving_window"
+        ],
+        "reply": "The static breaks into a voice you almost recognize: \"You keep asking who I am. Ask instead why every city on this line shares my phone.\""
+      },
+      {
+        "id": "af3_silence",
+        "tone": "silence",
+        "text": "Let the train disappear into the snow.",
+        "flags": [
+          "af_waving_window"
+        ],
+        "reply": "Snow fills the speaker, soft and steady. Somewhere beyond it, a ferry horn answers from a hundred miles inland."
+      }
+    ],
+    "clue": "The passenger waving from the last window wears a harbor ferry badge - Port Vesper's symbol."
   }
 ]

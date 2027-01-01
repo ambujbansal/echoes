@@ -1,8 +1,10 @@
 ﻿const state = {
   data: null,
+  flowData: null,
+  flow: { step: 'start', echo: null, result: null, sentText: '' },
   selectedId: null,
   selectedEcho: null,
-  view: 'inbox',
+  view: 'play',
   player: null,
   geoMessage: '',
   geoBusy: false,
@@ -122,10 +124,13 @@ async function switchCity(packId, storyMode, fromMessage = false) {
     state.selectedEcho = null;
     state.player = null;
     state.geoMessage = '';
-    state.view = 'inbox';
+    state.flow = { step: 'start', echo: null, result: null, sentText: '' };
+    state.view = fromMessage ? 'play' : 'inbox';
     await refresh(null);
-    const nextId = firstUnfinishedId();
-    if (nextId) await selectEcho(nextId);
+    if (!fromMessage) {
+      const nextId = firstUnfinishedId();
+      if (nextId) await selectEcho(nextId);
+    }
     const city = state.data.active_pack ? state.data.active_pack.city : packId;
     toast(fromMessage ? `Journeying to ${city} · Story mode on` : `Now playing ${city}`);
   } catch (error) {
@@ -153,7 +158,7 @@ async function setStoryMode(enabled) {
 }
 
 function updateNav() {
-  const active = state.view === 'map' || state.view === 'archive' ? state.view : 'inbox';
+  const active = ['play', 'map', 'archive'].includes(state.view) ? state.view : 'inbox';
   document.querySelectorAll('.nav-btn').forEach(btn => {
     const isActive = btn.dataset.screen === active;
     btn.classList.toggle('active', isActive);
@@ -263,7 +268,7 @@ function renderEcho() {
   if (gpsBtn) gpsBtn.addEventListener('click', () => unlockVisit(true));
   if (visitBtn) visitBtn.addEventListener('click', () => unlockVisit(false));
   if (deductionBtn) deductionBtn.addEventListener('click', unlockDeduction);
-  document.querySelectorAll('.choice').forEach(btn => btn.addEventListener('click', () => respond(btn.dataset.tone)));
+  document.querySelectorAll('#detailContent .choice').forEach(btn => btn.addEventListener('click', () => respond(btn.dataset.tone)));
 }
 
 function mapBounds(locations) {
@@ -385,6 +390,7 @@ function renderArchive() {
 
 function renderView() {
   updateNav();
+  if (state.view === 'play') return renderPlayFlow();
   if (state.view === 'map') return renderMap();
   if (state.view === 'archive') return renderArchive();
   if (state.selectedEcho) return renderEcho();
@@ -475,8 +481,259 @@ async function locateMe(announce = true) {
   }
 }
 
+const ENDING_TITLES = {
+  reconciliation: 'Reconciliation',
+  exposure: 'Exposure',
+  preservation: 'Preservation',
+  release_mixed: 'Release - Mixed',
+  truth_mixed: 'Truth - Mixed',
+  secret_last_message: 'The Secret Last Message',
+};
+
+function flowProgressBar(completed, total) {
+  const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+  return `<div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${completed}" aria-label="City progress"><div class="progress-fill" style="width:${pct}%"></div></div>`;
+}
+
+function renderPlayFlow() {
+  const flowData = state.flowData;
+  const pack = (flowData && flowData.active_pack) || state.data.active_pack || {};
+  const city = pack.city || 'this city';
+  const progress = (flowData && flowData.progress) || { completed: 0, total: 0, tokens: 0, ending: 'preservation', ending_summary: '' };
+
+  document.getElementById('screenTitle').textContent = `${city} - Play`;
+  renderCaseNotes();
+
+  const root = document.getElementById('screenContent');
+  let step = state.flow.step;
+  if (step === 'start' && flowData && flowData.finished) step = 'done';
+
+  if (step === 'start') {
+    const next = flowData && flowData.next;
+    const ctaLabel = next
+      ? (progress.completed > 0 ? `Continue: ${escapeHtml(next.title)}` : `Start playing ${escapeHtml(city)}`)
+      : 'See city ending';
+    root.innerHTML = `
+      <div class="eyebrow">${escapeHtml(city.toUpperCase())} - ${escapeHtml(pack.title || '').toUpperCase()}</div>
+      <h2 style="margin:6px 0 8px;color:#d6a04a;line-height:1.15;">${progress.completed > 0 ? 'The signal is still open' : 'Someone is trying to reach you'}</h2>
+      <p class="muted" style="margin:0 0 6px;font-size:13px;">Play from home or anywhere. ${progress.completed}/${progress.total} echoes heard so far.</p>
+      ${flowProgressBar(progress.completed, progress.total)}
+      ${next ? `
+      <div class="chat-thread">
+        <div class="bubble them">
+          <div class="bubble-meta">${escapeHtml(pack.sender || 'Incoming')} - next message</div>
+          <div>${escapeHtml(next.preview)}</div>
+        </div>
+      </div>
+      <div class="muted" style="font-size:12px;">Imagined place: ${escapeHtml(next.location.name)} - ${escapeHtml(next.district)}</div>
+      ` : '<p class="muted">Every echo in this city has been answered.</p>'}
+      <div class="flow-actions">
+        <button type="button" class="btn play-cta" id="playStartBtn">${ctaLabel}</button>
+      </div>`;
+    document.getElementById('playStartBtn')?.addEventListener('click', () => playOpenEcho(next ? next.id : null));
+    document.getElementById('playStartBtn')?.focus();
+    return;
+  }
+
+  if (step === 'scene' && state.flow.echo) {
+    const e = state.flow.echo;
+    const sender = pack.sender || 'Unknown sender';
+    root.innerHTML = `
+      <div class="row muted" style="justify-content:space-between;font-size:12px;">
+        <span>Echo ${Math.min(progress.completed + 1, progress.total)} of ${progress.total} - ${escapeHtml(e.district)}</span>
+        <span class="badge available">In scene</span>
+      </div>
+      <div class="eyebrow" style="margin-top:8px;">${escapeHtml(city.toUpperCase())} - DAY ${e.day_index}</div>
+      <h2 id="playSceneTitle" tabindex="-1" style="margin:4px 0 10px;color:#d6a04a;line-height:1.15;">${escapeHtml(e.title)}</h2>
+      <div class="chat-thread">
+        <div class="bubble them">
+          <div class="bubble-meta">${escapeHtml(sender)}</div>
+          <div>${escapeHtml(e.preview)}</div>
+        </div>
+      </div>
+      <div class="eyebrow" style="color:#8c6834;">${e.full_unlocked ? 'FULL MEMORY - IMAGINED JOURNEY' : 'MEMORY'} (${escapeHtml(e.location.name)})</div>
+      <div class="memory" style="margin:8px 0 10px;">${escapeHtml(e.memory)}</div>
+      ${e.clue ? `<div class="clue-card"><span class="eyebrow">CLUE UNCOVERED</span>${escapeHtml(e.clue)}</div>` : ''}
+      <div class="section-title" style="margin-top:12px;">How do you answer?</div>
+      <div class="muted" style="font-size:12px;">Your tone shapes how the sender trusts you and how the story ends.</div>
+      <div class="play-choices">
+        ${e.choices.map(c => `
+          <button type="button" class="choice play-choice" data-tone="${escapeAttr(c.tone)}" ${state.busy ? 'disabled' : ''}>
+            <div class="tone">${escapeHtml(c.tone)}</div>
+            <div>${escapeHtml(c.text)}</div>
+          </button>`).join('')}
+      </div>
+      <button type="button" class="btn ghost play-secondary" id="playBackStartBtn">Back to message start</button>`;
+    root.querySelectorAll('.play-choice').forEach(btn => btn.addEventListener('click', () => playRespond(btn.dataset.tone)));
+    document.getElementById('playBackStartBtn')?.addEventListener('click', () => {
+      state.flow = { step: 'start', echo: null, result: null, sentText: '' };
+      renderPlayFlow();
+    });
+    document.getElementById('playSceneTitle')?.focus();
+    return;
+  }
+
+  if (step === 'outcome' && state.flow.result) {
+    const r = state.flow.result;
+    const e = state.flow.echo || {};
+    const sender = pack.sender || 'Unknown sender';
+    root.innerHTML = `
+      <div class="eyebrow">${escapeHtml(city.toUpperCase())} - REPLY SENT</div>
+      <h2 style="margin:6px 0 8px;color:#d6a04a;line-height:1.15;">${escapeHtml(e.title || 'Echo')} answered</h2>
+      <div class="chat-thread">
+        <div class="bubble you">
+          <div class="bubble-meta">You - ${escapeHtml(r.tone)}</div>
+          <div>${escapeHtml(state.flow.sentText)}</div>
+        </div>
+        <div class="bubble them">
+          <div class="bubble-meta">${escapeHtml(sender)} - just now</div>
+          <div id="playReplyText">${escapeHtml(r.reply)}</div>
+        </div>
+      </div>
+      <div class="chips">
+        ${r.token_awarded ? '<span class="chip good">+1 token</span>' : '<span class="chip">No token (unlock rule)</span>'}
+        ${r.clue ? '<span class="chip">Clue saved</span>' : ''}
+        <span class="chip">${progress.completed}/${progress.total} echoes</span>
+      </div>
+      ${(r.flags_added && r.flags_added.length) ? `<div class="clue-card"><span class="eyebrow">NEW THREADS</span>${r.flags_added.map(f => `<div>- ${escapeHtml(f.label)}</div>`).join('')}</div>` : ''}
+      <div class="muted" style="font-size:12px;line-height:1.45;">Ending tendency: <strong>${escapeHtml(r.ending)}</strong> - ${escapeHtml(r.ending_summary)}</div>
+      <div class="flow-actions">
+        <button type="button" class="btn play-cta" id="playNextBtn">${r.pack_completed ? 'See how this city ends' : `Next echo: ${escapeHtml(r.next_echo_title || '')}`}</button>
+        <button type="button" class="btn ghost play-secondary" id="playInboxBtn">Pick any echo in Inbox</button>
+      </div>`;
+    document.getElementById('playNextBtn')?.addEventListener('click', playNextStep);
+    document.getElementById('playInboxBtn')?.addEventListener('click', () => {
+      state.view = 'inbox';
+      renderView();
+    });
+    document.getElementById('playNextBtn')?.focus();
+    return;
+  }
+
+  // done step: city ending + fictional phone-message dispatch to the next city.
+  const endingTitle = ENDING_TITLES[progress.ending] || progress.ending;
+  const proposal = flowData && flowData.journey_proposal;
+  const clues = ((flowData && flowData.clues) || []).filter(c => c.clue);
+  root.innerHTML = `
+    <div class="eyebrow">CITY COMPLETE - ${escapeHtml(city.toUpperCase())}</div>
+    <h2 style="margin:6px 0 8px;color:#d6a04a;line-height:1.15;">${escapeHtml(endingTitle)}</h2>
+    <p class="muted" style="line-height:1.5;margin-top:0;">${escapeHtml(progress.ending_summary)}</p>
+    <div class="chips">
+      <span class="chip good">${progress.tokens}/${progress.total} tokens</span>
+      <span class="chip">${progress.completed}/${progress.total} echoes</span>
+    </div>
+    ${clues.length ? `<div class="section-title" style="margin-top:12px;">What you uncovered</div><div>${clues.map(c => `<div class="case-clue">${escapeHtml(c.clue)}</div>`).join('')}</div>` : ''}
+    ${proposal ? `
+    <div class="dispatch-card" style="margin-top:14px;">
+      <div class="eyebrow">INCOMING MESSAGE - ${escapeHtml(proposal.city)}</div>
+      <p class="msg">${escapeHtml(proposal.dispatch_message)}</p>
+      <button type="button" class="btn play-cta" id="playJourneyBtn">Follow this message to ${escapeHtml(proposal.city)}</button>
+    </div>` : ''}
+    <div class="flow-actions">
+      <button type="button" class="btn secondary" id="playReplayBtn">Replay ${escapeHtml(city)} from the start</button>
+    </div>`;
+  document.getElementById('playJourneyBtn')?.addEventListener('click', () => {
+    if (proposal) switchCity(proposal.id, true, true);
+  });
+  document.getElementById('playReplayBtn')?.addEventListener('click', async () => {
+    if (!confirm(`Reset progress in ${city} and play again from echo 1?`)) return;
+    await api('/api/reset', { method: 'POST', body: '{}' });
+    state.flow = { step: 'start', echo: null, result: null, sentText: '' };
+    await refresh(null);
+    toast(`${city} reset - ready to replay`);
+  });
+}
+
+function renderCaseNotes() {
+  const flowData = state.flowData;
+  const pack = (flowData && flowData.active_pack) || state.data.active_pack || {};
+  const clues = (flowData && flowData.clues) || [];
+  const flags = (flowData && flowData.flags) || [];
+  const progress = (flowData && flowData.progress) || { ...state.data.state, total: state.data.echoes.length };
+  document.getElementById('detailContent').innerHTML = `
+    <div class="eyebrow">CASE NOTES - ${escapeHtml((pack.city || 'CITY').toUpperCase())}</div>
+    <h2 id="echoDetailTitle" tabindex="-1" style="margin:6px 0 8px;">${escapeHtml(pack.title || 'Mystery')}</h2>
+    <p class="muted" style="font-size:13px;margin-top:0;">Clues and threads build up as you answer. Progress saves automatically.</p>
+    <div class="chips">
+      <span class="chip">${progress.completed}/${progress.total} echoes</span>
+      <span class="chip good">${progress.tokens} tokens</span>
+    </div>
+    <div class="section-title" style="margin-top:14px;">Clues uncovered</div>
+    <div>
+      ${clues.map(c => c.clue
+        ? `<div class="case-clue"><strong style="color:#d6a04a;">${escapeHtml(c.title)}</strong>${c.tone ? ` <span class="muted" style="font-size:11px;">(${escapeHtml(c.tone)})</span>` : ''}<br />${escapeHtml(c.clue)}</div>`
+        : `<div class="case-clue muted">Unheard memory: ${escapeHtml(c.title)}</div>`).join('')}
+    </div>
+    <div class="section-title" style="margin-top:14px;">Threads from your replies</div>
+    <div class="chips">
+      ${flags.length ? flags.map(f => `<span class="case-flag">${escapeHtml(f.label)}</span>`).join('') : '<span class="muted" style="font-size:12px;">No threads yet - choose a tone to start one.</span>'}
+    </div>
+    <div style="margin-top:14px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:12px;line-height:1.5;">
+      <strong style="color:#d6a04a;">Ending tendency: ${escapeHtml(progress.ending)}</strong><br />
+      <span class="muted">${escapeHtml(progress.ending_summary)}</span>
+    </div>
+    <p class="muted" style="font-size:12px;margin-top:12px;line-height:1.5;">Play uses Story unlock automatically: full memory, token, no GPS, no daily wait. Prefer GPS visits, deduction, or picking specific echoes? Open <strong>Inbox</strong>.</p>`;
+}
+
+async function playOpenEcho(echoId = null) {
+  if (state.busy) return;
+  try {
+    state.busy = true;
+    const body = echoId ? { echo_id: echoId } : {};
+    const res = await api('/api/play/open', { method: 'POST', body: JSON.stringify(body) });
+    if (res.finished || !res.echo) {
+      state.flow = { step: 'done', echo: null, result: null, sentText: '' };
+    } else {
+      state.flow = { step: 'scene', echo: res.echo, result: null, sentText: '' };
+      state.selectedId = res.echo.id;
+      state.selectedEcho = null;
+    }
+    state.view = 'play';
+    state.busy = false;
+    await refresh(null);
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    state.busy = false;
+  }
+}
+
+async function playRespond(tone) {
+  if (state.busy || !state.flow.echo) return;
+  const echo = state.flow.echo;
+  const choice = echo.choices.find(c => c.tone === tone);
+  try {
+    state.busy = true;
+    const result = await api('/api/respond', { method: 'POST', body: JSON.stringify({ echo_id: echo.id, tone }) });
+    state.flow = { step: 'outcome', echo, result, sentText: choice ? choice.text : '' };
+    state.view = 'play';
+    state.busy = false;
+    await refresh(null);
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    state.busy = false;
+  }
+}
+
+async function playNextStep() {
+  if (state.busy) return;
+  const result = state.flow.result;
+  if (!result || result.pack_completed || !result.next_echo_id) {
+    state.flow = { step: 'done', echo: null, result: null, sentText: '' };
+    await refresh(null);
+    return;
+  }
+  await playOpenEcho(result.next_echo_id);
+}
+
 async function refresh(selectId = state.selectedId) {
-  state.data = await api('/api/state');
+  const [data, flowData] = await Promise.all([api('/api/state'), api('/api/flow')]);
+  state.data = data;
+  state.flowData = flowData;
+  if (flowData.finished && state.flow.step === 'start') {
+    state.flow = { step: 'done', echo: null, result: null, sentText: '' };
+  }
   renderStats();
   renderJourneyPanel();
   renderList();

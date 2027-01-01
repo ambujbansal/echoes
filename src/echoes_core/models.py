@@ -24,6 +24,7 @@ class Choice:
     tone: Tone
     text: str
     flags: list[str] = field(default_factory=list)
+    reply: str = ""
 
 
 @dataclass(slots=True)
@@ -38,6 +39,7 @@ class Echo:
     full_memory: str
     standard_memory: str
     choices: list[Choice]
+    clue: str = ""
 
 
 @dataclass(slots=True)

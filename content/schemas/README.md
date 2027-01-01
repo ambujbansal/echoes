@@ -34,3 +34,13 @@ A pack directory may also include an optional `pack.json` ([`pack-manifest.schem
 - `dispatch_message` (string): the phone-message text inviting the player to pretend they are in that city (defaults to a generated invitation if omitted).
 
 Packs placed in `content/city-packs/<name>/` are discovered automatically by `echoes packs`, `echoes --pack <id-or-city-name>`, and the browser city selector. Every discovered pack must still pass `validate_pack` (invalid folders are skipped safely).
+
+## Narrative flow fields: `clue`, `reply`, and `flags`
+
+All three are optional so older/custom packs stay valid, and all three power the guided Play loop (`py play.py play`, browser **Play** tab, and `GET /api/flow` + `POST /api/play/open`):
+
+- **`clue`** *(echo object, string)*: the concise deduction the player uncovers with the full memory. Shown in a "Clue uncovered" card during play and saved to the Case Notes board. Only revealed once the echo has full memory (`story` or `visit` unlock); `deduction` keeps the standard memory and does not reveal `clue`.
+- **`reply`** *(choice object, string)*: the sender's in-fiction answer over the phone right after you pick that response. Falls back to a tone-specific line if omitted.
+- **`flags`** *(choice object, array of strings)*: applied to `PlayerState.flags` (`state.flags[flag] = True`) when the response completes the echo, persisted in saves, and surfaced as "threads from your replies" in the flow UI (`src/echoes_core/flow.py` formats known labels and title-cases custom ones).
+
+`POST /api/respond` also returns `reply`, `clue` (when full memory is unlocked), `token_awarded`, `flags_added`, `flags`, `completed`, `total`, `next_echo_id`, `next_echo_title`, `pack_completed`, and `ending_summary` (existing keys `ok`, `ending`, `tokens` unchanged).

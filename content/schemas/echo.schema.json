@@ -13,6 +13,7 @@
     "preview": {"type": "string", "minLength": 1},
     "full_memory": {"type": "string", "minLength": 1},
     "standard_memory": {"type": "string", "minLength": 1},
+    "clue": {"type": "string"},
     "choices": {
       "type": "array",
       "minItems": 3,
@@ -24,7 +25,8 @@
           "id": {"type": "string", "minLength": 1},
           "tone": {"enum": ["comfort", "confront", "silence"]},
           "text": {"type": "string", "minLength": 1},
-          "flags": {"type": "array", "items": {"type": "string"}}
+          "flags": {"type": "array", "items": {"type": "string"}},
+          "reply": {"type": "string"}
         }
       }
     }

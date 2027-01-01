@@ -16,7 +16,7 @@ You inherit an old phone that receives messages from somewhere else - from 1998,
 > **Status:** Playable local prototype (CLI + browser). Core game logic is tested and content-driven; Unity mobile client is the next build target.
 
 <!-- status:start -->
-**Current release:** [v0.2.2](https://github.com/ambujbansal/echoes/releases/tag/v0.2.2) · **Tests:** 117 passing · **Pilot pack:** 5 echoes / 5 locations · [Changelog](CHANGELOG.md)
+**Current release:** [v0.2.2](https://github.com/ambujbansal/echoes/releases/tag/v0.2.2) · **Tests:** 128 passing · **Pilot pack:** 5 echoes / 5 locations · [Changelog](CHANGELOG.md)
 <!-- status:end -->
 
 ## Quickstart
@@ -43,7 +43,16 @@ Example output:
 tokens=0 completed=0 ending=preservation
 ```
 
-Play an echo without leaving home (Story unlock - full memory, token, no GPS, no daily wait):
+Just want to play a whole mystery start to finish? Use the guided **play** flow (no GPS, no travel, saves after every echo, resumes automatically):
+
+```text
+py play.py play
+py play.py --pack port-vesper play
+```
+
+It opens each incoming signal for you, reveals the memory and its **clue**, lets you choose your reply (1/2/3 or tone name), shows the sender's in-fiction answer over the phone, and rolls straight into the next echo until you reach the city's ending. To script a run without typing at prompts, pass `--tones comfort,confront,silence` and optionally `--limit N`.
+
+Play an echo manually without leaving home (Story unlock - full memory, token, no GPS, no daily wait):
 
 ```text
 py play.py story echo_001
@@ -66,7 +75,15 @@ Run the local browser prototype (saves progress to `.local/save.json`):
 py serve.py --port 8765
 ```
 
-Then open `http://127.0.0.1:8765`. No GPS or travel is needed: pick an echo and press **Story unlock · play from here**.
+Then open `http://127.0.0.1:8765`. It opens straight on the **Play** tab — press **Start playing** and follow the loop:
+
+1. **Incoming message:** read the sender's message and imagined location.
+2. **Memory & clue:** the scene unlocks by imagined journey automatically (full memory, no GPS, no daily wait) and highlights the **Clue uncovered**.
+3. **Answer:** pick **Comfort**, **Confront**, or **Silence**. A chat transcript shows what you sent and the sender's reply back over the phone, any new story threads, your token, and how your ending tendency is shifting.
+4. **Next echo:** one click opens the next signal immediately — you can finish an entire city in one sitting.
+5. **City ending & fictional journey:** at the end of a city you get your ending, all uncovered clues, and a new **incoming phone message** from another city. Press **Follow this message to ...** to travel there in-fiction and keep playing.
+
+Alongside it, **Case Notes** (right panel) tracks every clue you've uncovered and the threads your replies have opened. The **Inbox** tab still lets you open specific echoes, use GPS/demo visit when you're actually somewhere, or try deduction unlocks.
 
 ### Play from anywhere: cities, fictional journeys, and Story mode
 

@@ -5,6 +5,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from echoes_core import flow
 from echoes_core.content import ContentError, load_city_pack, validate_pack
 from echoes_core.packs import discover_packs, resolve_pack_ref
 from echoes_core.progress import ProgressError
@@ -18,7 +19,8 @@ def _now() -> datetime:
 
 def _load_session(pack_dir: str | None, save_path: str) -> tuple[GameSession, Path]:
     try:
-        pack = load_city_pack(resolve_pack_ref(pack_dir))
+        pack_path = Path(resolve_pack_ref(pack_dir)).resolve()
+        pack = load_city_pack(pack_path)
     except ContentError as e:
         raise SystemExit(f"Content invalid:\n{e}") from e
     errors = validate_pack(pack)
@@ -26,7 +28,9 @@ def _load_session(pack_dir: str | None, save_path: str) -> tuple[GameSession, Pa
         raise SystemExit("Content invalid:\n" + "\n".join(errors))
     save = Path(save_path)
     state = load_state(save)
-    return GameSession(pack, state=state), save
+    session = GameSession(pack, state=state)
+    session.pack_dir = str(pack_path)
+    return session, save
 
 
 def _prepare_session(args) -> tuple[GameSession, Path]:
@@ -149,6 +153,119 @@ def cmd_respond(args) -> int:
     return 0
 
 
+def _read_tone_interactive(choices) -> str | None:
+    lookup = {"1": "comfort", "2": "confront", "3": "silence"}
+    while True:
+        try:
+            raw = input("Your reply [1/2/3 or comfort/confront/silence, q to save & quit]: ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return None
+        if raw in ("q", "quit", "exit"):
+            return None
+        if raw in lookup:
+            raw = lookup[raw]
+        if raw in {c.tone.value for c in choices}:
+            return raw
+        print("Please enter 1, 2, or 3 (or comfort / confront / silence).")
+
+
+def cmd_play(args) -> int:
+    """Guided end-to-end loop: open signal -> read memory & clue -> reply -> next echo."""
+    session, save = _prepare_session(args)
+    pack_dir = Path(session.pack_dir).resolve().as_posix()
+    all_packs = discover_packs([args.pack] if args.pack else None)
+    active_entry = next((e for e in all_packs if Path(e["path"]).resolve().as_posix() == pack_dir), None)
+    sender = active_entry["sender"] if active_entry else "Unknown sender"
+    city = active_entry["city"] if active_entry else Path(pack_dir).name
+    pack_title = active_entry["title"] if active_entry else ""
+
+    scripted: list[str] = []
+    if getattr(args, "tones", None):
+        scripted = [t.strip().lower() for t in args.tones.split(",") if t.strip()]
+        bad = [t for t in scripted if t not in ("comfort", "confront", "silence")]
+        if bad:
+            print(f"Error: invalid tone(s) in --tones: {', '.join(bad)}")
+            return 2
+
+    limit = getattr(args, "limit", None)
+    played = 0
+    heading = f"{city} - {pack_title}" if pack_title else city
+    print(f"=== {heading} | Play from anywhere (no GPS, no travel) ===")
+
+    while True:
+        if limit is not None and played >= limit:
+            break
+        echo = flow.open_for_play(session, None)
+        if echo is None:
+            break
+        save_state(session.state, save)
+        loc = session.get_location_for_echo(echo)
+        detail = flow.describe_echo(session, echo)
+
+        print()
+        print(f"--- Echo {len(session.state.completed_echoes) + 1} of {len(session.echoes)} (Day {echo.day_index}): {echo.title} ---")
+        print(f"Imagined place: {loc.name} ({echo.district})")
+        print(f"[Incoming message] {echo.preview}")
+        print()
+        print(detail["memory"])
+        if detail["clue"]:
+            print(f"Clue uncovered: {detail['clue']}")
+        print()
+        print("How do you answer?")
+        for i, choice in enumerate(echo.choices, start=1):
+            print(f"  {i}. [{choice.tone.value.capitalize()}] {choice.text}")
+
+        if scripted:
+            tone = scripted.pop(0)
+        else:
+            tone = _read_tone_interactive(echo.choices)
+            if tone is None:
+                break
+
+        tokens_before = len(session.state.tokens)
+        flags_before = {k for k, v in session.state.flags.items() if v}
+        session.respond(echo.id, tone, _now())
+        save_state(session.state, save)
+        chosen = next(c for c in echo.choices if c.tone.value == tone)
+        ending = session.ending_summary()
+
+        print(f"> You ({tone}): {chosen.text}")
+        print(f"{sender}: {chosen.reply or flow.default_reply(tone)}")
+        if len(session.state.tokens) > tokens_before:
+            print(f"+1 token (tokens={len(session.state.tokens)})")
+        else:
+            print(f"No token for this unlock mode (tokens={len(session.state.tokens)})")
+        new_threads = [
+            flow.label_for_flag(flag) for flag, enabled in session.state.flags.items()
+            if enabled and flag not in flags_before
+        ]
+        for thread in new_threads:
+            print(f"New thread: {thread}")
+        print(f"Ending tendency: {ending.ending_id} - {ending.summary}")
+        played += 1
+
+    progress = flow.progress_snapshot(session)
+    print()
+    if progress["total"] > 0 and progress["completed"] >= progress["total"]:
+        print(f"CITY COMPLETE: {city} ({progress['completed']}/{progress['total']} echoes, {progress['tokens']} tokens)")
+        print(f"Ending: {progress['ending']} - {progress['ending_summary']}")
+        others = [
+            e for e in discover_packs()
+            if Path(e["path"]).resolve().as_posix() != pack_dir
+        ]
+        if others:
+            other = others[0]
+            print()
+            print(other["dispatch_message"])
+            print(f"Continue the journey: py play.py --pack {other['id']} play")
+    else:
+        nxt = session.next_echo()
+        nxt_label = f" (next: {nxt.title})" if nxt else ""
+        print(f"Progress saved to {save}: {progress['completed']}/{progress['total']} completed{nxt_label}. Run `py play.py play` to continue.")
+    return 0
+
+
 def cmd_reset(args) -> int:
     save = Path(args.save)
     if save.exists():
@@ -183,6 +300,11 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("story", help="Unlock full memory by story/imagined journey without visiting")
     s.add_argument("echo_id")
     s.set_defaults(func=cmd_story)
+
+    s = sub.add_parser("play", help="Play the city end-to-end from anywhere (guided loop, Story unlocks, no GPS)")
+    s.add_argument("--tones", default=None, help="Comma-separated tones (comfort,confront,silence) to play non-interactively")
+    s.add_argument("--limit", type=int, default=None, help="Stop after this many echoes (progress is saved)")
+    s.set_defaults(func=cmd_play)
 
     s = sub.add_parser("packs", help="List city packs available for selection")
     s.add_argument("--json", action="store_true", help="Output JSON instead of text")

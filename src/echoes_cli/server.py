@@ -7,7 +7,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
+from echoes_core import flow
 from echoes_core.content import ContentError, load_city_pack, validate_pack
+from echoes_core.models import UnlockMode
 from echoes_core.packs import discover_packs, resolve_pack_ref
 from echoes_core.progress import ProgressError
 from echoes_core.save import load_state, save_state
@@ -167,11 +169,32 @@ def build_handler(pack_dir: str | None, save_path: str, extra_pack_dirs: list[st
     def pack_info_payload() -> dict:
         packs = [ctx.pack_public(e) for e in ctx.packs.values()]
         # Fictional journey proposal: another valid city pack the player can step into next.
-        next_proposal = next((p for p in packs if not p["active"]), None)
+        active_idx = next((i for i, p in enumerate(packs) if p["active"]), 0)
+        others = [p for i, p in enumerate(packs) if i != active_idx]
+        # Prefer an unfinished city for the next fictional dispatch proposal.
+        next_proposal = next((p for p in others if p["completed"] < p["echo_count"]), None) or (others[0] if others else None)
         return {
             "packs": packs,
             "active_pack_id": ctx.active_id,
             "journey_proposal": next_proposal,
+        }
+
+    def flow_payload() -> dict:
+        session = ctx.session
+        packs_info = pack_info_payload()
+        active_pack = next((p for p in packs_info["packs"] if p["active"]), None)
+        nxt = session.next_echo()
+        return {
+            "active_pack_id": ctx.active_id,
+            "active_pack": active_pack,
+            "journey_proposal": packs_info["journey_proposal"],
+            "finished": nxt is None,
+            "next_echo_id": nxt.id if nxt else None,
+            "next": flow.describe_echo(session, nxt) if nxt else None,
+            "progress": flow.progress_snapshot(session),
+            "clues": flow.clue_log(session),
+            "flags": flow.flag_items(session),
+            "story_mode": session.state.story_mode,
         }
 
     class Handler(BaseHTTPRequestHandler):
@@ -215,6 +238,8 @@ def build_handler(pack_dir: str | None, save_path: str, extra_pack_dirs: list[st
                 return _json(self, 200, {"locations": _location_views(ctx.session)})
             if parsed.path == "/api/packs":
                 return _json(self, 200, pack_info_payload())
+            if parsed.path == "/api/flow":
+                return _json(self, 200, flow_payload())
             if parsed.path == "/api/state":
                 now = datetime.now().astimezone()
                 session = ctx.session
@@ -265,9 +290,11 @@ def build_handler(pack_dir: str | None, save_path: str, extra_pack_dirs: list[st
                     "full_memory": echo.full_memory,
                     "standard_memory": echo.standard_memory,
                     "location": {"id": loc.id, "name": loc.name, "lat": loc.lat, "lng": loc.lng, "radius_m": loc.radius_m},
-                    "choices": [{"id": c.id, "tone": c.tone.value, "text": c.text} for c in echo.choices],
+                    "choices": [{"id": c.id, "tone": c.tone.value, "text": c.text, "reply": c.reply} for c in echo.choices],
+                    "clue": echo.clue,
                     "unlocked_mode": session.state.unlocked_echoes.get(echo.id).value if echo.id in session.state.unlocked_echoes else None,
                     "completed": session.state.has_completed(echo.id),
+                    "tone": flow.tone_for_echo(session, echo.id),
                 })
             return _json(self, 404, {"error": "not found"})
 
@@ -297,6 +324,21 @@ def build_handler(pack_dir: str | None, save_path: str, extra_pack_dirs: list[st
                     session.set_story_mode(story_mode)
                     ctx.save_now()
                     return _json(self, 200, {"ok": True, "story_mode": session.state.story_mode})
+                if parsed.path == "/api/play/open":
+                    session = ctx.session
+                    body = self._read_json()
+                    echo_id = body.get("echo_id")
+                    if echo_id is not None and (not isinstance(echo_id, str) or not echo_id):
+                        return _json(self, 400, {"error": "echo_id must be a non-empty string when provided"})
+                    try:
+                        echo = flow.open_for_play(session, echo_id)
+                    except ProgressError as e:
+                        status = 404 if str(e).startswith("Unknown echo") else 400
+                        return _json(self, status, {"error": str(e)})
+                    ctx.save_now()
+                    if echo is None:
+                        return _json(self, 200, {"ok": True, "finished": True, "echo": None, "flow": flow_payload()})
+                    return _json(self, 200, {"ok": True, "finished": False, "echo": flow.describe_echo(session, echo), "flow": flow_payload()})
                 if parsed.path == "/api/unlock/story":
                     session = ctx.session
                     body = self._read_json()
@@ -337,10 +379,36 @@ def build_handler(pack_dir: str | None, save_path: str, extra_pack_dirs: list[st
                 if parsed.path == "/api/respond":
                     session = ctx.session
                     body = self._read_json()
-                    session.respond(body["echo_id"], body["tone"], datetime.now().astimezone())
+                    echo = session.get_echo(body["echo_id"])
+                    tokens_before = len(session.state.tokens)
+                    flags_before = {k for k, v in session.state.flags.items() if v}
+                    session.respond(echo.id, body["tone"], datetime.now().astimezone())
                     ctx.save_now()
                     ending = session.ending_summary()
-                    return _json(self, 200, {"ok": True, "ending": ending.ending_id, "tokens": len(session.state.tokens)})
+                    chosen = next((c for c in echo.choices if c.tone.value == body["tone"]), None)
+                    mode = session.state.unlocked_echoes.get(echo.id)
+                    full = mode in (UnlockMode.VISIT, UnlockMode.STORY)
+                    nxt = session.next_echo()
+                    return _json(self, 200, {
+                        "ok": True,
+                        "ending": ending.ending_id,
+                        "tokens": len(session.state.tokens),
+                        "echo_id": echo.id,
+                        "tone": body["tone"],
+                        "reply": (chosen.reply if chosen and chosen.reply else flow.default_reply(str(body["tone"]))),
+                        "token_awarded": len(session.state.tokens) > tokens_before,
+                        "clue": echo.clue if full else "",
+                        "flags_added": [
+                            item for item in flow.flag_items(session) if item["id"] not in flags_before
+                        ],
+                        "flags": flow.flag_items(session),
+                        "completed": len(session.state.completed_echoes),
+                        "total": len(session.echoes),
+                        "next_echo_id": nxt.id if nxt else None,
+                        "next_echo_title": nxt.title if nxt else None,
+                        "pack_completed": nxt is None,
+                        "ending_summary": ending.summary,
+                    })
                 if parsed.path == "/api/reset":
                     session = ctx.session
                     story_mode = session.state.story_mode

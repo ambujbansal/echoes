@@ -10,10 +10,35 @@
     "full_memory": "Through the phone you hear gulls and diesel engines. A ferry pulls away from Pier Nine without its running lights. On the bench beside you — if you picture the bench — someone has left a dry matchbook with 'VESPER 11:40' written inside.",
     "standard_memory": "Through the phone you hear a ferry horn and someone counting backwards from ten. The matchbook isn't mentioned.",
     "choices": [
-      {"id": "pv1_comfort", "tone": "comfort", "text": "You don't have to get on that ferry tonight.", "flags": ["pv_soft"]},
-      {"id": "pv1_confront", "tone": "confront", "text": "Why is a ferry leaving without lights?", "flags": ["pv_probe"]},
-      {"id": "pv1_silence", "tone": "silence", "text": "Keep the line open. Just listen.", "flags": ["pv_withhold"]}
-    ]
+      {
+        "id": "pv1_comfort",
+        "tone": "comfort",
+        "text": "You don't have to get on that ferry tonight.",
+        "flags": [
+          "pv_soft"
+        ],
+        "reply": "\"It isn't the ferry I'm afraid of,\" the voice says over the diesel roar. \"It's what stays on the pier after it leaves. Check the bench.\""
+      },
+      {
+        "id": "pv1_confront",
+        "tone": "confront",
+        "text": "Why is a ferry leaving without lights?",
+        "flags": [
+          "pv_probe"
+        ],
+        "reply": "\"Because the harbor master was paid not to log it,\" the voice answers at once. \"Eleven forty. The matchbook on the bench has the time inside.\""
+      },
+      {
+        "id": "pv1_silence",
+        "tone": "silence",
+        "text": "Keep the line open. Just listen.",
+        "flags": [
+          "pv_withhold"
+        ],
+        "reply": "The ferry horn sounds once, muffled by fog. Under it, someone strikes a match and blows it out."
+      }
+    ],
+    "clue": "A dry matchbook on the pier bench is marked 'VESPER 11:40' - written for someone arriving later."
   },
   {
     "id": "pv_002",
@@ -26,10 +51,35 @@
     "full_memory": "You picture the spiral stairs climbing into cold air. The beam turns across the harbor and stops on the Salt-Air Arcade — three times, twice, three times. Someone inside the tower is using the light to send a signal to the shore.",
     "standard_memory": "A lighthouse beam turns inland three times, then twice, then three times. The Morse-like pattern stays unexplained.",
     "choices": [
-      {"id": "pv2_comfort", "tone": "comfort", "text": "Somebody down there is answering you.", "flags": []},
-      {"id": "pv2_confront", "tone": "confront", "text": "Who taught you to signal with the lamp?", "flags": []},
-      {"id": "pv2_silence", "tone": "silence", "text": "Watch the pattern. Don't interrupt it.", "flags": []}
-    ]
+      {
+        "id": "pv2_comfort",
+        "tone": "comfort",
+        "text": "Somebody down there is answering you.",
+        "flags": [
+          "pv_signal_noted"
+        ],
+        "reply": "\"Somebody is answering,\" the voice breathes. \"Three, two, three. Listen from the arcade windows - you'll see the lamp pause on them.\""
+      },
+      {
+        "id": "pv2_confront",
+        "tone": "confront",
+        "text": "Who taught you to signal with the lamp?",
+        "flags": [
+          "pv_signal_noted"
+        ],
+        "reply": "\"Nobody taught me. I learned it from the arcade screens - watch the high-score table when the lamp stops on the building.\""
+      },
+      {
+        "id": "pv2_silence",
+        "tone": "silence",
+        "text": "Watch the pattern. Don't interrupt it.",
+        "flags": [
+          "pv_signal_noted"
+        ],
+        "reply": "The lamp sweeps three times, twice, three times. Through the phone you count along without meaning to."
+      }
+    ],
+    "clue": "The inland beam repeats 3-2-3 - the same rhythm as a knock you heard at the Salt-Air Arcade."
   },
   {
     "id": "pv_003",
@@ -42,9 +92,34 @@
     "full_memory": "Every screen in the Salt-Air Arcade shows the same blinking dot drifting toward a harbor outline. You picture a coin dropping into the slot by itself — and on the high-score table, under initials M.R., one new entry appears: 'STILL LISTENING'.",
     "standard_memory": "The arcade screens show a blinking dot on a harbor outline. The initials on the high-score table are partly obscured.",
     "choices": [
-      {"id": "pv3_comfort", "tone": "comfort", "text": "You're still here. That's enough for tonight.", "flags": []},
-      {"id": "pv3_confront", "tone": "confront", "text": "M.R. — Mara Reyes? Is that you?", "flags": []},
-      {"id": "pv3_silence", "tone": "silence", "text": "Put the phone face-down and let the screen blink.", "flags": []}
-    ]
+      {
+        "id": "pv3_comfort",
+        "tone": "comfort",
+        "text": "You're still here. That's enough for tonight.",
+        "flags": [
+          "pv_mara_initials"
+        ],
+        "reply": "\"For tonight,\" she says - and this time the voice is unmistakably Mara. \"You carried me out of Old Harbor. Now find out why the ferry never logged my name.\""
+      },
+      {
+        "id": "pv3_confront",
+        "tone": "confront",
+        "text": "M.R. — Mara Reyes? Is that you?",
+        "flags": [
+          "pv_mara_initials"
+        ],
+        "reply": "A long hiss of static. \"M.R.,\" the machine spells back in blinking dots. \"Salt Signal. Platform Zero next, if you keep following the line.\""
+      },
+      {
+        "id": "pv3_silence",
+        "tone": "silence",
+        "text": "Put the phone face-down and let the screen blink.",
+        "flags": [
+          "pv_mara_initials"
+        ],
+        "reply": "The dot on the arcade screen stops drifting and settles over a railway line drawn on the harbor map."
+      }
+    ],
+    "clue": "The initials M.R. on the arcade machine match Mara Reyes - the voice from Old Harbor."
   }
 ]

@@ -10,10 +10,35 @@
     "full_memory": "Mara waited by the clock until the lights went out. The full memory reveals a second shadow across the square.",
     "standard_memory": "Mara waited by the clock until the lights went out.",
     "choices": [
-      {"id": "c1_comfort", "tone": "comfort", "text": "I hear you. You weren't alone there.", "flags": ["act1_soft"]},
-      {"id": "c1_confront", "tone": "confront", "text": "Who were they? Tell me what happened.", "flags": ["act1_probe"]},
-      {"id": "c1_silence", "tone": "silence", "text": "Keep the message. Say nothing.", "flags": ["act1_withhold"]}
-    ]
+      {
+        "id": "c1_comfort",
+        "tone": "comfort",
+        "text": "I hear you. You weren't alone there.",
+        "flags": [
+          "act1_soft"
+        ],
+        "reply": "\"Thank you,\" she whispers, but her voice shakes. \"Tell whoever has the phone... don't trust the quiet. Somebody was standing right behind me when the lights went out.\""
+      },
+      {
+        "id": "c1_confront",
+        "tone": "confront",
+        "text": "Who were they? Tell me what happened.",
+        "flags": [
+          "act1_probe"
+        ],
+        "reply": "\"A man. I couldn't see his face past the clock glare,\" she says quickly. \"He knew Tomas's name. That's all I can say before the battery drops.\""
+      },
+      {
+        "id": "c1_silence",
+        "tone": "silence",
+        "text": "Keep the message. Say nothing.",
+        "flags": [
+          "act1_withhold"
+        ],
+        "reply": "The line stays open for eleven seconds. You hear her footsteps hurry across cobbles, and a second set of footsteps matching hers."
+      }
+    ],
+    "clue": "A second shadow crossed the square after the lights went out - Mara was not alone at the clock."
   },
   {
     "id": "echo_002",
@@ -26,10 +51,35 @@
     "full_memory": "The cinema marquee flickers. A torn ticket in Mara's hand matches Tomas's old notebook.",
     "standard_memory": "The cinema marquee flickers in the rain.",
     "choices": [
-      {"id": "c2_comfort", "tone": "comfort", "text": "You kept the promise in your own way.", "flags": []},
-      {"id": "c2_confront", "tone": "confront", "text": "Why did Tomas never mention this place?", "flags": []},
-      {"id": "c2_silence", "tone": "silence", "text": "Let the projector run in silence.", "flags": []}
-    ]
+      {
+        "id": "c2_comfort",
+        "tone": "comfort",
+        "text": "You kept the promise in your own way.",
+        "flags": [
+          "tomas_mentioned"
+        ],
+        "reply": "\"He kept half the ticket stub in his notebook,\" she says. \"I found it yesterday. Why keep half a promise like that?\""
+      },
+      {
+        "id": "c2_confront",
+        "tone": "confront",
+        "text": "Why did Tomas never mention this place?",
+        "flags": [
+          "tomas_mentioned"
+        ],
+        "reply": "Static swallows a breath. \"You know about Tomas? Then tell me what he wrote on page nineteen.\""
+      },
+      {
+        "id": "c2_silence",
+        "tone": "silence",
+        "text": "Let the projector run in silence.",
+        "flags": [
+          "tomas_mentioned"
+        ],
+        "reply": "A projector clicks to life in the memory, and over it she murmurs: \"The ticket had Tomas's initials on the back.\""
+      }
+    ],
+    "clue": "The torn cinema ticket in Mara's hand matches an entry in Tomas's old notebook."
   },
   {
     "id": "echo_003",
@@ -42,10 +92,35 @@
     "full_memory": "Under the bridge, Mara hides a note in a crack in the stone. The note is addressed to Tomas.",
     "standard_memory": "Under the bridge, Mara pauses and looks over her shoulder.",
     "choices": [
-      {"id": "c3_comfort", "tone": "comfort", "text": "Whatever you hid, it mattered.", "flags": []},
-      {"id": "c3_confront", "tone": "confront", "text": "What were you hiding from?", "flags": []},
-      {"id": "c3_silence", "tone": "silence", "text": "Listen to the water and move on.", "flags": []}
-    ]
+      {
+        "id": "c3_comfort",
+        "tone": "comfort",
+        "text": "Whatever you hid, it mattered.",
+        "flags": [
+          "note_for_tomas"
+        ],
+        "reply": "\"It isn't goodbye,\" she says softly. \"It's directions. If Tomas ever comes back to the river, he'll know where to look.\""
+      },
+      {
+        "id": "c3_confront",
+        "tone": "confront",
+        "text": "What were you hiding from?",
+        "flags": [
+          "note_for_tomas"
+        ],
+        "reply": "\"Someone was following the phone calls. I couldn't take the note home with me.\" The water rushes louder for a second."
+      },
+      {
+        "id": "c3_silence",
+        "tone": "silence",
+        "text": "Listen to the water and move on.",
+        "flags": [
+          "note_for_tomas"
+        ],
+        "reply": "You hear her wedge paper into stone. \"Under the third loose stone,\" she says to nobody, or to you."
+      }
+    ],
+    "clue": "Mara hid a note addressed to Tomas in a crack in the stone under the bridge."
   },
   {
     "id": "echo_004",
@@ -58,10 +133,35 @@
     "full_memory": "Mara holds two tickets. One has Tomas's name scribbled and crossed out.",
     "standard_memory": "Mara holds two tickets at the empty platform.",
     "choices": [
-      {"id": "c4_comfort", "tone": "comfort", "text": "Leaving wasn't the same as giving up.", "flags": []},
-      {"id": "c4_confront", "tone": "confront", "text": "Why didn't Tomas go with you?", "flags": []},
-      {"id": "c4_silence", "tone": "silence", "text": "Pocket the ticket and say nothing.", "flags": []}
-    ]
+      {
+        "id": "c4_comfort",
+        "tone": "comfort",
+        "text": "Leaving wasn't the same as giving up.",
+        "flags": [
+          "two_tickets"
+        ],
+        "reply": "\"I bought two because I believed he'd come,\" she says. \"Crossing his name out was the hardest thing I ever did.\""
+      },
+      {
+        "id": "c4_confront",
+        "tone": "confront",
+        "text": "Why didn't Tomas go with you?",
+        "flags": [
+          "two_tickets"
+        ],
+        "reply": "\"Don't say his name like that,\" she snaps - then quieter: \"He chose to stay. Ask him why, if you ever find him.\""
+      },
+      {
+        "id": "c4_silence",
+        "tone": "silence",
+        "text": "Pocket the ticket and say nothing.",
+        "flags": [
+          "two_tickets"
+        ],
+        "reply": "The train whistle sounds once. You hear a ticket tear in half, and then only the rails."
+      }
+    ],
+    "clue": "Mara bought two tickets out of Old Harbor, but crossed out Tomas's name before boarding alone."
   },
   {
     "id": "echo_005",
@@ -74,9 +174,34 @@
     "full_memory": "Mara carves a small mark under the bench. It's a map key matching the route on the phone.",
     "standard_memory": "Mara sits on the bench and looks at the path ahead.",
     "choices": [
-      {"id": "c5_comfort", "tone": "comfort", "text": "I'll follow it carefully.", "flags": ["act1_complete_care"]},
-      {"id": "c5_confront", "tone": "confront", "text": "I'm going to find out what happened.", "flags": ["act1_complete_truth"]},
-      {"id": "c5_silence", "tone": "silence", "text": "I'll keep this to myself for now.", "flags": ["act1_complete_silence"]}
-    ]
+      {
+        "id": "c5_comfort",
+        "tone": "comfort",
+        "text": "I'll follow it carefully.",
+        "flags": [
+          "act1_complete_care"
+        ],
+        "reply": "\"Then follow it slowly,\" she says, and for the first time she sounds like she's smiling. \"The bench remembers where I started. So can you.\""
+      },
+      {
+        "id": "c5_confront",
+        "tone": "confront",
+        "text": "I'm going to find out what happened.",
+        "flags": [
+          "act1_complete_truth"
+        ],
+        "reply": "\"Good,\" she says, sharp and steady. \"Start with who had this phone before you. Ask why it was left for you to find.\""
+      },
+      {
+        "id": "c5_silence",
+        "tone": "silence",
+        "text": "I'll keep this to myself for now.",
+        "flags": [
+          "act1_complete_silence"
+        ],
+        "reply": "\"Keeping it to yourself is how you stay safe,\" she says. \"It's also how I ended up alone here. Your choice.\""
+      }
+    ],
+    "clue": "Mara carved a map key under the park bench that matches the route stored on this phone."
   }
 ]

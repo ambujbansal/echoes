@@ -88,6 +88,13 @@ class ProgressService:
         ):
             state.tokens.append(echo.id)
 
+        # Record story flags from the chosen response so later scenes/Acts can branch on them.
+        for choice in echo.choices:
+            if choice.tone == choice_tone:
+                for flag in choice.flags:
+                    state.flags[flag] = True
+                break
+
         # Unlock memory flood after Act III (day 45) as per GDD mitigation idea.
         if echo.day_index >= 45:
             state.memory_flood_unlocked = True
