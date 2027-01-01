@@ -165,3 +165,50 @@ body {
 .case-clue.muted { color: var(--muted); }
 .case-flag { font-size: 12px; padding: 5px 9px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line); }
 .flow-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+
+/* The phone leads the experience. Supporting controls remain available on demand. */
+.sidebar-controls { display: flex; flex-direction: column; }
+.mobile-controls { display: none; }
+.scene-art {
+  height: 112px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #d6a04a;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 70%, #473521, #211b17 72%);
+}
+.scene-art svg { height: 100%; width: 100%; max-width: 280px; }
+.inference, .memory-callback {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--amber-dim);
+  border-radius: 12px;
+  background: #29221b;
+  line-height: 1.5;
+}
+.inference p { font-size: 13px; margin: 6px 0; }
+.evidence-options { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.evidence-btn { padding: 9px 12px; }
+.evidence-btn[aria-pressed="true"] { border-color: var(--amber); background: #3b3022; }
+.memory-callback { font-size: 13px; color: var(--text); }
+.memory-callback .eyebrow { display: block; color: var(--amber); }
+@media (max-width: 720px) {
+  .sidebar-controls { display: none; }
+  .sidebar-controls.expanded { display: flex; }
+  .mobile-controls { display: block; align-self: flex-start; margin-top: 10px; min-height: 44px; }
+  .brand .eyebrow { display: none; }
+  .brand h1 { margin: 0; }
+  .topbar { border: 0; box-shadow: none; background: transparent; padding: 4px; }
+  .topbar .eyebrow, .topbar .pill { display: none; }
+  .screen-content { padding: 12px 4px; }
+  .screen-nav { position: sticky; bottom: 0; z-index: 2; background: #171514; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+  .detail { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill { transition: none; }
+}
+
+.play-choice .choice-line { font-size: 15px; line-height: 1.45; }
+.play-choice .tone { font-size: 10px; margin: 5px 0 0; color: var(--muted); }

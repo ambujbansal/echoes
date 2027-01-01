@@ -22,12 +22,15 @@
         <h1>Echoes of Yesterday</h1>
         <p class="muted">An old phone. A message meant for someone else. A city that remembers.</p>
       </div>
+      <button type="button" class="btn ghost mobile-controls" id="controlsToggle" aria-expanded="false" aria-controls="sidebarControls">City &amp; game controls</button>
+      <div id="sidebarControls" class="sidebar-controls">
       <div class="stats" id="stats"></div>
       <div id="journeyPanel" class="journey-panel" aria-label="City and play mode"></div>
       <h2 class="section-title" id="echoListHeading">Inbox / Echoes</h2>
       <div id="echoList" class="echo-list" role="group" aria-labelledby="echoListHeading"></div>
       <div class="sidebar-actions">
         <button type="button" class="btn ghost" id="resetBtn">Reset local save</button>
+      </div>
       </div>
     </aside>
 

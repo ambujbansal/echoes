@@ -1,4 +1,4 @@
-﻿const state = {
+const state = {
   data: null,
   flowData: null,
   flow: { step: 'start', echo: null, result: null, sentText: '' },
@@ -120,6 +120,7 @@ async function switchCity(packId, storyMode, fromMessage = false) {
       method: 'POST',
       body: JSON.stringify({ pack_id: packId, story_mode: !!storyMode }),
     });
+    state.evidence = null;
     state.selectedId = null;
     state.selectedEcho = null;
     state.player = null;
@@ -545,31 +546,35 @@ function renderPlayFlow() {
       </div>
       <div class="eyebrow" style="margin-top:8px;">${escapeHtml(city.toUpperCase())} - DAY ${e.day_index}</div>
       <h2 id="playSceneTitle" tabindex="-1" style="margin:4px 0 10px;color:#d6a04a;line-height:1.15;">${escapeHtml(e.title)}</h2>
+      ${sceneIllustration(e)}
       <div class="chat-thread">
         <div class="bubble them">
           <div class="bubble-meta">${escapeHtml(sender)}</div>
           <div>${escapeHtml(e.preview)}</div>
         </div>
       </div>
+      ${memoryCallback(e)}
+      ${evidenceCallback(e)}
       <div class="eyebrow" style="color:#8c6834;">${e.full_unlocked ? 'FULL MEMORY - IMAGINED JOURNEY' : 'MEMORY'} (${escapeHtml(e.location.name)})</div>
       <div class="memory" style="margin:8px 0 10px;">${escapeHtml(e.memory)}</div>
       ${e.clue ? `<div class="clue-card"><span class="eyebrow">CLUE UNCOVERED</span>${escapeHtml(e.clue)}</div>` : ''}
+      ${inferenceMarkup(e)}
       <div class="section-title" style="margin-top:12px;">How do you answer?</div>
       <div class="muted" style="font-size:12px;">Your tone shapes how the sender trusts you and how the story ends.</div>
       <div class="play-choices">
         ${e.choices.map(c => `
           <button type="button" class="choice play-choice" data-tone="${escapeAttr(c.tone)}" ${state.busy ? 'disabled' : ''}>
+            <div class="choice-line">${escapeHtml(c.text)}</div>
             <div class="tone">${escapeHtml(c.tone)}</div>
-            <div>${escapeHtml(c.text)}</div>
           </button>`).join('')}
       </div>
       <button type="button" class="btn ghost play-secondary" id="playBackStartBtn">Back to message start</button>`;
+    bindInference(e);
     root.querySelectorAll('.play-choice').forEach(btn => btn.addEventListener('click', () => playRespond(btn.dataset.tone)));
     document.getElementById('playBackStartBtn')?.addEventListener('click', () => {
       state.flow = { step: 'start', echo: null, result: null, sentText: '' };
       renderPlayFlow();
     });
-    document.getElementById('playSceneTitle')?.focus();
     return;
   }
 
@@ -638,6 +643,7 @@ function renderPlayFlow() {
   document.getElementById('playReplayBtn')?.addEventListener('click', async () => {
     if (!confirm(`Reset progress in ${city} and play again from echo 1?`)) return;
     await api('/api/reset', { method: 'POST', body: '{}' });
+    state.evidence = null;
     state.flow = { step: 'start', echo: null, result: null, sentText: '' };
     await refresh(null);
     toast(`${city} reset - ready to replay`);
@@ -834,9 +840,11 @@ async function respond(tone) {
 async function resetSave() {
   if (!confirm('Reset local save?')) return;
   await api('/api/reset', { method: 'POST', body: '{}' });
+  state.evidence = null;
   state.selectedId = null;
   state.selectedEcho = null;
-  state.view = 'inbox';
+  state.flow = { step: 'start', echo: null, result: null, sentText: '' };
+  state.view = 'play';
   await refresh(null);
   toast('Local save reset');
 }
@@ -862,4 +870,80 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => { /* offline shell is optional */ });
   });
+}
+ 
+// Authored visual and inference beats for the Old Harbor vertical slice.
+function sceneIllustration(echo) {
+  if (state.data.active_pack?.id !== 'pilot-city') return '';
+  const art = {
+    echo_001: '<circle cx="120" cy="51" r="32"/><circle cx="120" cy="51" r="27"/><path d="M120 26v25l15 10 M120 19v6 M120 77v6 M88 51h6 M146 51h6 M89 91V14h62v77 M79 91h82"/>',
+    echo_002: '<path d="M45 88V29l75-17 75 17v59 M37 88h166 M48 35h144v27H48z M57 69h126v19 M72 69v19 M168 69v19 M82 43h76 M91 52h58"/>',
+  }[echo.id];
+  if (!art) return '';
+  return `<div class="scene-art" aria-hidden="true"><svg viewBox="0 0 240 105" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${art}</svg></div>`;
+}
+
+function inferenceAvailable(echo) {
+  return state.data.active_pack?.id === 'pilot-city' && echo.id === 'echo_002';
+}
+
+function inferenceMarkup(echo) {
+  if (!inferenceAvailable(echo)) return '';
+  const evidence = state.evidence ??= { selected: [], solved: false, feedback: '', skipped: false };
+  if (evidence.solved) return '<div class="clue-card"><span class="eyebrow">Connection found</span>The ticket and notebook place Tomas in Mara’s story.</div>';
+  if (evidence.skipped) return '';
+  const cards = [['ticket', 'Torn cinema ticket'], ['notebook', 'Tomas’s notebook'], ['shadow', 'Shadow at the clock']];
+  return `<section class="inference" aria-label="Connect evidence">
+    <strong>Connect the evidence</strong><p class="muted">Which two items establish the cinema connection?</p>
+    <div class="evidence-options">${cards.map(([id, label]) => `<button type="button" class="choice evidence-btn" data-evidence="${id}" aria-pressed="${evidence.selected.includes(id)}">${label}</button>`).join('')}</div>
+    <p class="muted" role="status">${escapeHtml(evidence.feedback)}</p>
+    <button type="button" class="btn secondary" id="checkEvidence" ${evidence.selected.length !== 2 ? 'disabled' : ''}>Check connection</button>
+    <button type="button" class="btn ghost" id="skipEvidence">Skip for now</button>
+  </section>`;
+}
+
+function bindInference(echo) {
+  if (!inferenceAvailable(echo) || state.evidence?.solved || state.evidence?.skipped) return;
+  document.querySelectorAll('[data-evidence]').forEach(button => button.addEventListener('click', () => {
+    const id = button.dataset.evidence;
+    const selected = state.evidence.selected;
+    state.evidence.selected = selected.includes(id) ? selected.filter(item => item !== id) : selected.length < 2 ? [...selected, id] : selected;
+    state.evidence.feedback = '';
+    renderPlayFlow();
+    document.querySelector(`[data-evidence="${id}"]`)?.focus();
+  }));
+  document.getElementById('checkEvidence')?.addEventListener('click', () => {
+    const selected = state.evidence.selected;
+    state.evidence.solved = selected.includes('ticket') && selected.includes('notebook');
+    state.evidence.feedback = state.evidence.solved ? '' : 'Look for the two objects that share a matching detail. Try again.';
+    if (!state.evidence.solved) state.evidence.selected = [];
+    renderPlayFlow();
+    document.getElementById('playSceneTitle')?.focus();
+  });
+  document.getElementById('skipEvidence')?.addEventListener('click', () => {
+    state.evidence.skipped = true;
+    renderPlayFlow();
+    document.querySelector('.play-choice')?.focus();
+  });
+}
+
+function memoryCallback(echo) {
+  if (state.data.active_pack?.id !== 'pilot-city' || echo.id !== 'echo_003') return '';
+  const flags = (state.flowData?.flags || []).map(flag => flag.id);
+  const line = flags.includes('act1_soft') ? 'Mara remembers your kindness. She trusts you enough to leave directions.' :
+    flags.includes('act1_probe') ? 'Mara keeps her voice low after your questions at the clock.' :
+    flags.includes('act1_withhold') ? 'Mara fills the silence you left on the line.' : '';
+  return line ? `<div class="memory-callback"><span class="eyebrow">Earlier on the line</span>${line}</div>` : '';
+}
+
+document.getElementById('controlsToggle').addEventListener('click', event => {
+  const button = event.currentTarget;
+  const expanded = button.getAttribute('aria-expanded') !== 'true';
+  button.setAttribute('aria-expanded', String(expanded));
+  document.getElementById('sidebarControls').classList.toggle('expanded', expanded);
+});
+
+function evidenceCallback(echo) {
+  if (state.data.active_pack?.id !== 'pilot-city' || echo.id !== 'echo_003' || !state.evidence?.solved) return '';
+  return '<div class="memory-callback"><span class="eyebrow">Your connection</span>The matching ticket gives you a reason to look for the name Tomas beneath the bridge.</div>';
 }
