@@ -69,9 +69,55 @@ py serve.py --host 0.0.0.0 --port 8765
 
 Open `http://<your-PC-IP>:8765` on the same Wi-Fi for demo play, or put the server behind an HTTPS tunnel (`cloudflared tunnel --url http://127.0.0.1:8765`) for real phone GPS — browsers block geolocation on plain LAN HTTP. If the phone is plugged in over USB, `adb reverse tcp:8765 tcp:8765` with `--host 127.0.0.1` works without any tunnel or Wi-Fi exposure. See the [mobile web playtest guide](docs/MOBILE_WEB.md) for install steps, HTTPS/USB options, and a phone checklist.
 
-### 17-second walkthrough
+### Walkthroughs
+
+**CLI walkthrough**
 
 ![Echoes CLI walkthrough: visit echo_001, respond with comfort, and watch tokens, completed echoes, and ending tendency update](docs/demo_walkthrough.gif)
+
+**Browser walkthrough**
+
+![Browser demo: unlock The Broken Clock, respond with Comfort, and see stats update](docs/demo_web.gif)
+
+### Generate the browser walkthrough
+
+You can regenerate the browser demo GIF locally with Playwright and FFmpeg.
+
+#### Prerequisites
+
+- Python and the project's virtual environment
+- FFmpeg on your `PATH` (a Windows WinGet installation is also detected)
+- Playwright with its Chromium browser
+
+#### Setup
+
+With the virtual environment activated, run these commands from the repository root:
+
+```powershell
+py -m pip install -e .
+py -m pip install playwright
+py -m playwright install chromium
+```
+
+#### Generate the GIF
+
+Run the following command from the repository root:
+
+```powershell
+py tools/record_browser_demo.py
+```
+
+The script automatically starts a local Echoes server with a fresh, isolated temporary save file, records the browser walkthrough, and shuts down the server when finished. No manual server startup is required.
+
+The script writes `docs/demo_web.gif` and keeps it within 5 MiB. An existing GIF is replaced only after a successful conversion.
+
+Chromium runs headlessly by default. To watch the recording, add `--headed`:
+
+```powershell
+py tools/record_browser_demo.py --headed
+```
+
+Each recording starts with fresh demo progress. Your normal `.local/save.json` progress is not modified.
 
 ### Play without cloning & tooling hooks
 

@@ -60,3 +60,5 @@ out/
 
 # local runtime state
 .local/
+
+artifacts/videos/
