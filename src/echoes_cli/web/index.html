@@ -8,10 +8,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Echoes" />
   <title>Echoes of Yesterday - Local Prototype</title>
-  <link rel="icon" href="/icon-192.png" type="image/png" />
-  <link rel="apple-touch-icon" href="/icon-192.png" />
-  <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="./icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -23,57 +23,74 @@
         <p class="muted">An old phone. A message meant for someone else. A city that remembers.</p>
       </div>
       <button type="button" class="btn ghost mobile-controls" id="controlsToggle" aria-expanded="false" aria-controls="sidebarControls">City &amp; game controls</button>
-      <div id="sidebarControls" class="sidebar-controls">
-      <div class="stats" id="stats"></div>
-      <div id="journeyPanel" class="journey-panel" aria-label="City and play mode"></div>
-      <h2 class="section-title" id="echoListHeading">Inbox / Echoes</h2>
-      <div id="echoList" class="echo-list" role="group" aria-labelledby="echoListHeading"></div>
-      <div class="sidebar-actions">
-        <button type="button" class="btn ghost" id="resetBtn">Reset local save</button>
+      <div id="sidebarControls">
+      <div class="save-row">
+        <div class="eyebrow">CITY / STORY PACK</div>
+        <label class="sr-only" for="packSelect">Select a city or story pack</label>
+        <select id="packSelect" class="pack-select" aria-label="Select a city or story pack"></select>
+        <p class="muted small" id="packTagline" aria-live="polite"></p>
+        <p class="meta pack-dispatch" id="packDispatch" aria-live="polite"></p>
+        <div class="eyebrow" style="margin-top:10px;">SAVE SLOT</div>
+        <div id="savePath" class="meta">local browser save</div>
+        <label class="toggle-row" for="storyModeToggle" title="Play from anywhere, anytime - no physical travel required. Full memory + token on every echo.">
+          <input type="checkbox" id="storyModeToggle" />
+          <span><strong>Story mode</strong> <span class="muted small">(play from anywhere, no GPS / no daily wait)</span></span>
+        </label>
+        <div class="row" style="margin-top:10px;">
+          <button type="button" class="btn ghost" id="resetBtn">Reset local save</button>
+        </div>
+        <div id="journeyPanel" class="dispatch-card" style="display:none;">
+          <div class="eyebrow">INCOMING MESSAGE</div>
+          <p class="muted small" id="journeyFrom" style="margin:6px 0 2px;"></p>
+          <p class="msg" id="journeyText"></p>
+          <button type="button" class="btn secondary" id="journeyBtn">Follow this message</button>
+        </div>
+      </div>
+      <div class="eyebrow section">INBOX</div>
+      <div id="echoList" class="echo-list" aria-label="Available echoes"></div>
+      <div class="legend muted">
+        <span><span class="dot available"></span>available</span>
+        <span><span class="dot locked"></span>locked</span>
+        <span><span class="dot done"></span>done</span>
       </div>
       </div>
     </aside>
 
-    <main class="main" id="main">
-      <header class="topbar panel">
+    <main class="main" id="main" tabindex="-1">
+      <header class="topbar">
         <div>
-          <div class="eyebrow">PLAY FROM ANYWHERE · ACT I</div>
-          <div id="screenTitle" class="screen-title" tabindex="-1">Select an echo</div>
+          <div class="eyebrow">PLAY FROM ANYWHERE - ACT I</div>
+          <h2 id="screenTitle">Inbox</h2>
         </div>
-        <div class="pill" id="statusPill">Offline local build</div>
+        <div class="stats">
+          <div class="stat"><div class="stat-value" id="statCompleted">0/5</div><div class="stat-label">echoes</div></div>
+          <div class="stat"><div class="stat-value" id="statTokens">0</div><div class="stat-label">tokens</div></div>
+          <div class="stat"><div class="stat-value" id="statEnding">-</div><div class="stat-label">ending tendency</div></div>
+        </div>
       </header>
 
-      <section class="workspace" aria-label="Prototype workspace">
-        <div class="panel phone">
-          <div class="phone-screen">
-            <div class="screen-header">
-              <span id="phoneClock">9:41</span>
-              <span class="muted">LTE ▮▮▮</span>
-            </div>
-            <div id="screenContent" class="screen-content">
-              <div class="empty">
-                <div class="eyebrow">INBOX</div>
-                <h2>No echo selected</h2>
-                <p class="muted">Choose an echo from the inbox to inspect it, unlock it, and respond.</p>
-              </div>
-            </div>
+      <div class="content-grid">
+        <section class="panel phone-panel" aria-label="Phone screen">
+          <div class="phone-shell">
+            <div class="phone-notch"></div>
             <nav class="screen-nav" aria-label="Prototype screens">
               <button type="button" class="nav-btn active" data-screen="play" aria-pressed="true">Play</button>
               <button type="button" class="nav-btn" data-screen="inbox" aria-pressed="false">Inbox</button>
               <button type="button" class="nav-btn" data-screen="map" aria-pressed="false">Map</button>
               <button type="button" class="nav-btn" data-screen="archive" aria-pressed="false">Archive</button>
             </nav>
+            <div id="screenContent" class="screen-content" aria-live="polite"></div>
           </div>
-        </div>
+        </section>
 
-        <div class="panel detail" aria-label="Memory and actions">
-          <h2 class="section-title">Memory / Actions</h2>
-          <div id="detailContent" class="detail-content muted">Select an echo to see details.</div>
-        </div>
-      </section>
+        <section class="panel detail-panel" aria-label="Echo detail">
+          <div id="detailContent" class="detail-content" aria-live="polite"></div>
+        </section>
+      </div>
     </main>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script src="/app.js"></script>
+  <script src="./offline_api.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>

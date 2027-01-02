@@ -62,3 +62,8 @@ out/
 .local/
 
 artifacts/videos/
+# Android / Gradle
+android/.gradle/
+android/local.properties
+android/**/build/
+android/app/src/main/assets/web/

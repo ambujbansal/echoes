@@ -1,0 +1,67 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.echoesofyesterday.app"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.echoesofyesterday.app"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "0.2.2"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+        debug {
+            debuggable true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // Web + content assets are synced from the repo's canonical sources.
+    // This keeps the APK in step with the Python/web prototype.
+    sourceSets {
+        main {
+            assets.srcDirs = ["src/main/assets"]
+        }
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:1.6.1"
+    implementation "androidx.activity:activity:1.8.0"
+    implementation "androidx.webkit:webkit:1.8.0"
+
+    constraints {
+        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22") {
+            because("align old kotlin stdlib transitive deps")
+        }
+        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22") {
+            because("align old kotlin stdlib transitive deps")
+        }
+    }
+}
+
+// Copy the web UI and content packs into APK assets before build.
+tasks.register("syncWebAssets", Copy) {
+    from("../src/echoes_cli/web") {
+        into("web")
+    }
+    from("../content") {
+        into("web/content")
+    }
+    into("$projectDir/src/main/assets")
+}
+
+preBuild.dependsOn("syncWebAssets")

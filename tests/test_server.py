@@ -159,7 +159,8 @@ def test_pwa_manifest_and_icons_are_served(server):
 def test_index_and_script_wire_up_mobile_web(server):
     with urllib.request.urlopen(f"{server}/", timeout=10) as response:
         html = response.read().decode("utf-8")
-    assert 'rel="manifest" href="/manifest.webmanifest"' in html
+    assert 'rel="manifest"' in html
+    assert 'manifest.webmanifest' in html
     assert 'rel="apple-touch-icon"' in html
     assert 'name="theme-color"' in html
     assert "viewport-fit=cover" in html
